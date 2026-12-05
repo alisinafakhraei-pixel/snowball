@@ -41,7 +41,7 @@
     "lint": "expo lint",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "expo export -p web"
+    "build": "expo export -p web && node scripts/patch-html.mjs"
   },
   "private": true
 }

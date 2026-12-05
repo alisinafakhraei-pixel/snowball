@@ -59,7 +59,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<Persisted>(initial);
   const [ready, setReady] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [month, setMonth] = useState<MonthKey>(() => currentMonth('persian'));
+  const [month, setMonth] = useState<MonthKey>(() => currentMonth('gregorian'));
   const ref = useRef(state);
   ref.current = state;
 

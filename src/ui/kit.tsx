@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { font, radius, size, space, useTheme } from './theme';
 import { useStore } from '../lib/store';
 import { monthLabel, addMonths, monthName, currentMonth, monthIndex } from '../lib/dates';
+import type { MonthKey as MonthKeyT } from '../lib/types';
 import { monthsWithData } from '../lib/summary';
 
 type Variant = 'key' | 'title' | 'tile' | 'body' | 'row' | 'meta';
@@ -109,25 +110,37 @@ export function Row({ left, right, sub, onPress }: { left: string; right?: strin
   return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{body}</Pressable> : body;
 }
 
-/** Month switcher that reaches older months and cannot go past the current one. */
+/** Tap the month to pick from every month that has data, newest first. */
 export function MonthSwitcher() {
   const { state, month, setMonth } = useStore();
   const t = useTheme();
+  const [open, setOpen] = React.useState(false);
   const cal = state.calendar;
   const now = currentMonth(cal);
   const first = monthsWithData(state.entries, cal)[0];
-  const canPrev = !first || monthIndex(month) > monthIndex(first);
-  const canNext = monthIndex(month) < monthIndex(now);
-  const Arrow = ({ d, on, label }: { d: -1 | 1; on: boolean; label: string }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={!on} onPress={() => setMonth(addMonths(month, d))} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35 }}>
-      <T weight="medium">{d < 0 ? '<' : '>'}</T>
-    </Pressable>
-  );
+  const list: MonthKeyT[] = [];
+  const start = first && monthIndex(first) < monthIndex(now) ? first : addMonths(now, -11);
+  for (let k = now; monthIndex(k) >= monthIndex(start) && list.length < 120; k = addMonths(k, -1)) list.push(k);
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Arrow d={-1} on={canPrev} label="Previous month" />
-      <T weight="medium" accessibilityRole="header">{monthLabel(cal, month)}</T>
-      <Arrow d={1} on={canNext} label="Next month" />
+    <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Choose month" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
+        style={{ minHeight: 48, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: t.surface }}>
+        <T weight="medium">{monthLabel(cal, month)}</T>
+        <T v="row" muted>{open ? 'Close' : 'Change'}</T>
+      </Pressable>
+      {open ? (
+        <ScrollView style={{ maxHeight: 300, backgroundColor: t.surface, borderRadius: radius.input }} nestedScrollEnabled>
+          {list.map((k) => {
+            const on = monthIndex(k) === monthIndex(month);
+            return (
+              <Pressable key={monthIndex(k)} accessibilityRole="button" onPress={() => { setMonth(k); setOpen(false); }}
+                style={{ minHeight: 44, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: on ? t.surfaceHover : 'transparent' }}>
+                <T weight={on ? 'medium' : 'regular'}>{monthLabel(cal, k)}</T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
