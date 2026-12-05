@@ -29,14 +29,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const r = await get(`${HOST}/spreadsheets/d/${id}/htmlview`);
       if (r.status >= 300 && r.status < 400) return res.status(200).json({ error: 'not_public' });
       if (r.status === 404) return res.status(200).json({ error: 'wrong_link' });
-      if (!r.ok) return res.status(200).json({ error: 'unavailable' });
+      if (!r.ok) return res.status(200).json({ error: 'unavailable', status: r.status });
       return res.status(200).json({ tabs: tabsFromHtml(await r.text()) });
     }
     const url = `${HOST}/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`;
     const r = await get(url);
     if (r.status >= 300 && r.status < 400) return res.status(200).json({ error: 'not_public' });
     if (r.status === 404) return res.status(200).json({ error: 'wrong_link' });
-    if (!r.ok) return res.status(200).json({ error: 'missing_tab' });
+    if (!r.ok) return res.status(200).json({ error: r.status === 400 ? 'missing_tab' : 'unavailable', status: r.status });
     const type = r.headers.get('content-type') ?? '';
     if (!type.includes('csv') && !type.includes('text/plain')) return res.status(200).json({ error: 'not_public' });
     return res.status(200).json({ csv: await r.text() });
