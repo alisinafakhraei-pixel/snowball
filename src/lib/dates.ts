@@ -91,3 +91,17 @@ export function daysBetween(a: string, b: string): number {
   const t = (s: string) => Date.parse(s + 'T00:00:00Z');
   return Math.abs(t(a) - t(b)) / 86_400_000;
 }
+
+const NAME_INDEX: Record<string, number> = {};
+GREGORIAN_MONTHS.forEach((n, i) => { NAME_INDEX[n.toLowerCase()] = i + 1; NAME_INDEX[n.slice(0, 3).toLowerCase()] = i + 1; });
+NAME_INDEX['sept'] = 9;
+
+/** "October", "Oct", "October 2025". Year is optional. */
+export function parseMonthName(raw: unknown): { m: number; y?: number } | null {
+  if (typeof raw !== 'string') return null;
+  const m = /^\s*([A-Za-z]+)\.?\s*(\d{4})?\s*$/.exec(raw);
+  if (!m) return null;
+  const idx = NAME_INDEX[m[1].toLowerCase()];
+  if (!idx) return null;
+  return { m: idx, y: m[2] ? Number(m[2]) : undefined };
+}

@@ -39,16 +39,17 @@ export default function Savings() {
       {empty ? <Empty title="No savings yet" body="Rows in your Savings tab show up here after a sync." /> : (
         <>
           <Tile tone="green"><T muted>Saved in {monthLabel(state.calendar, month)}</T><T v="key">{millions(s.saved)}</T><T v="row" muted>Toman{ch !== null ? `, ${ch >= 0 ? 'up' : 'down'} ${Math.abs(ch)}% on last month` : ''}</T></Tile>
-          <Tile>
+          {s.goal > 0 ? <Tile><T v="tile">Goal</T><T>{millions(s.goal)} goal, {Math.round((s.saved / s.goal) * 100)}% met.</T><Bar ratio={barWidth(Math.max(s.saved, 0), s.goal)} /></Tile> : null}
+          {alloc.length > 1 ? <Tile>
             <T v="tile">Where it went</T>
             {alloc.length === 0 ? <T muted>No savings this month.</T> : alloc.map((a, i) => (
               <View key={a.name} style={{ gap: 6 }}><Row left={a.name} right={`${sh[i]}%`} sub={`${millions(a.amount)} Toman`} /><Bar ratio={barWidth(a.amount, alloc[0].amount)} /></View>
             ))}
             <LinkText label="All investments" onPress={() => r.push('/investments')} />
-          </Tile>
+          </Tile> : null}
           <Tile><T v="tile">Last six months</T><History rows={s.savingsHistory} cal={state.calendar} /></Tile>
           <Tile>
-            <T v="tile">Entries</T>
+            <T v="tile">This month</T>
             {s.savingsEntries.length === 0 ? <T muted>Nothing saved this month.</T> : s.savingsEntries.map((e) => <Row key={e.row} left={e.item || e.category} sub={`${e.category}, ${e.date}`} right={millions(e.amount)} />)}
           </Tile>
         </>

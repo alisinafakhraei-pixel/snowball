@@ -8,6 +8,9 @@ export interface Entry {
   category: string;
   amount: number; // whole Toman
   row: number; // 1-based sheet row
+  goal?: number; // monthly savings goal, when the sheet has one
+  income?: number;
+  note?: string; // e.g. major spending for the month
 }
 
 export interface Unparsed {
@@ -51,6 +54,8 @@ export interface MonthSummary {
   prev3Avg: Record<string, number>;
   purchases: Entry[];
   savingsEntries: Entry[];
+  goal: number;
+  income: number;
   savingsHistory: { month: MonthKey; amount: number }[];
   earlierMonths: number; // how many earlier months have any data
   biggestNewPurchase: Entry | null;

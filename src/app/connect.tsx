@@ -1,11 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
-import { sampleEntries } from '../lib/sample';
 import { extractSheetId } from '../lib/sheet';
 import { ERROR_COPY } from '../lib/sync';
 import { useStore } from '../lib/store';
-import { Button, Field, LinkText, Notice, Screen, T, Tile } from '../ui/kit';
+import { Button, Field, Notice, Screen, T, Tile } from '../ui/kit';
 
 const STEPS = ['Open your sheet and tap Share.', 'Open General access.', 'Choose Anyone with the link, keep the role as Viewer.', 'Copy the link and paste it below.'];
 const LINK_ERR = {
@@ -17,7 +16,7 @@ const LINK_ERR = {
 
 export default function Connect() {
   const r = useRouter();
-  const { state, connect, syncing, useSample } = useStore();
+  const { state, connect, syncing } = useStore();
   const [url, setUrl] = useState(state.sheetUrl ?? '');
   const [err, setErr] = useState<string | null>(null);
   const go = async () => {
@@ -40,9 +39,6 @@ export default function Connect() {
       <Notice tone="warning" title="Anyone who has this link can see your savings and spending. Do not post or forward it." />
       <Field label="Sheet link" value={url} onChangeText={setUrl} placeholder="https://docs.google.com/spreadsheets/d/..." error={err ?? undefined} keyboardType="url" />
       <Button label="Connect sheet" onPress={go} busy={syncing} />
-      <View style={{ alignItems: 'flex-start' }}>
-        <LinkText label="Look around with sample data" onPress={() => { useSample(sampleEntries()); r.replace('/home'); }} />
-      </View>
       <T v="meta" muted>Snowball never changes your sheet.</T>
       {state.lastError && !state.sheetId ? <Notice tone="danger" title={ERROR_COPY[state.lastError]} /> : null}
     </Screen>

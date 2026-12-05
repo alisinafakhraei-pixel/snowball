@@ -35,21 +35,32 @@ export default function Home() {
       {!empty && !monthEmpty ? (
         <>
           <Tile tone="green">
-            <T muted>Saved in {monthName(cal, month)}</T>
-            <T v="key">{millions(s.saved)}</T>
+            <T muted>{s.saved < 0 ? `Taken out in ${monthName(cal, month)}` : `Saved in ${monthName(cal, month)}`}</T>
+            <T v="key">{millions(Math.abs(s.saved))}</T>
             <T v="row" muted>Toman{sc !== null ? `, ${sc >= 0 ? 'up' : 'down'} ${Math.abs(sc)}% on ${prevName}` : ''}</T>
           </Tile>
-          <Tile tone="sand">
-            <T muted>Spent</T>
-            <T v="title">{millions(s.spent)}</T>
-            <T v="row" muted>Toman{pc !== null ? `, ${pc >= 0 ? 'up' : 'down'} ${Math.abs(pc)}%` : ''}</T>
-          </Tile>
+          {s.goal > 0 ? (
+            <Tile>
+              <T muted>Savings goal</T>
+              <T v="title">{millions(s.goal)}</T>
+              <Bar ratio={barWidth(Math.max(s.saved, 0), s.goal)} color={s.saved >= s.goal ? t.success : t.ink} />
+              <T v="row" muted>{Math.round((s.saved / s.goal) * 100)}% met{s.saved >= s.goal ? '. Goal reached.' : `. ${millions(s.goal - s.saved)} to go.`}</T>
+            </Tile>
+          ) : null}
+          {s.income > 0 ? <Tile><T muted>Income</T><T v="title">{millions(s.income)}</T><T v="row" muted>Toman, from your sheet</T></Tile> : null}
+          {s.spent > 0 ? (
+            <Tile tone="sand">
+              <T muted>Spent</T>
+              <T v="title">{millions(s.spent)}</T>
+              <T v="row" muted>Toman{pc !== null ? `, ${pc >= 0 ? 'up' : 'down'} ${Math.abs(pc)}%` : ''}</T>
+            </Tile>
+          ) : null}
           <Tile>
             <T muted>Total saved</T>
             <T v="title">{millions(s.totalSaved)}</T>
             <T v="row" muted>Toman put in over all time. Not today's market value.</T>
           </Tile>
-          <Tile>
+          {top.length ? <Tile>
             <T v="tile">Where it went</T>
             {top.map((c) => (
               <View key={c.name} style={{ gap: 6 }}>
@@ -58,9 +69,10 @@ export default function Home() {
               </View>
             ))}
             <LinkText label="All spending" onPress={() => r.push('/spending')} />
-          </Tile>
+          </Tile> : null}
+          {s.savingsEntries[0]?.note ? <Tile tone="blue"><T v="row" muted>Major spending noted in your sheet</T><T>{s.savingsEntries[0].note}</T></Tile> : null}
           {state.switches.tips && review?.tips[0] ? (
-            <Tile tone="sand"><T v="row" muted>Tip from Snowball review</T><T>{review.tips[0]}</T><LinkText label="See the full review" onPress={() => r.push('/coach')} /></Tile>
+            <Tile tone="sand"><T v="row" muted>Tip</T><T>{review.tips[0]}</T><LinkText label="See the full review" onPress={() => r.push('/coach')} /></Tile>
           ) : null}
           {state.switches.note && review ? <Tile tone="blue"><T v="row" muted>Your monthly note</T><T>{review.didWell}</T></Tile> : null}
         </>

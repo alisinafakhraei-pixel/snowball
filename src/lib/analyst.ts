@@ -20,6 +20,8 @@ export function rulesReview(s: MonthSummary): Review {
   if (s.saved > 0 && s.saved === best && s.savingsHistory.filter((h) => h.amount > 0).length > 1) {
     wentWell.push('Your best savings month of the last six.');
   }
+  if (s.goal > 0 && s.saved >= s.goal) wentWell.push(`You met your savings goal of ${millions(s.goal)}.`);
+  if (s.goal > 0 && s.saved < s.goal) watchOut.push(s.saved < 0 ? `You took out ${millions(-s.saved)} and the goal was ${millions(s.goal)}.` : `You saved ${millions(s.saved)} against a goal of ${millions(s.goal)}.`);
   if (s.savingsEntries.length >= 3) wentWell.push(`You saved ${s.savingsEntries.length} times this month.`);
 
   if (hasHistory) {

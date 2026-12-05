@@ -27,7 +27,6 @@ export default function Import() {
       {err ? <Notice tone="danger" title={err} /> : null}
       <Tile><T v="tile">CSV or Excel</T><T muted>Needs a date column and an amount column.</T><Button label="Choose a file" onPress={pick} /></Tile>
       <Tile><T v="tile">Google Sheet</T><T muted>Export it as CSV from Google Sheets, then choose the file above.</T></Tile>
-      <Tile><T v="tile">PDF or photo</T><T muted>Not available. Reading them needs an AI service, which is off.</T></Tile>
       <T v="meta" muted>The file is read on your device and not stored.</T>
     </Screen>
   );

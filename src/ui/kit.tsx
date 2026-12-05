@@ -85,8 +85,11 @@ export function Segmented<K extends string>({ value, options, onChange }: { valu
   );
 }
 
+/** Hidden for now: this sheet keeps monthly totals by calendar month, so only the Gregorian view is right. */
+const HIDE_CALENDAR_TOGGLE = true;
 export function CalendarToggle() {
   const { state, update } = useStore();
+  if (HIDE_CALENDAR_TOGGLE) return null;
   return <Segmented value={state.calendar} onChange={(k) => update({ calendar: k })} options={[{ key: 'persian', label: 'Persian' }, { key: 'gregorian', label: 'Gregorian' }]} />;
 }
 

@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { currentMonth } from './dates';
 import { syncSheet, type SyncError } from './sync';
+import { extractSheetId } from './sheet';
+import { AppState } from 'react-native';
 import type { Calendar, Entry, MonthKey, SheetMapping, Unparsed } from './types';
 
 export interface Switches { review: boolean; note: boolean; tips: boolean; gemini: boolean }
@@ -20,13 +22,22 @@ export interface Persisted {
 }
 
 const KEY = 'snowball-state-v1';
+// Personal build: the sheet is set in the build settings so the app opens straight to Home.
+const DEFAULT_URL = process.env.EXPO_PUBLIC_SHEET_URL ?? '';
+const DEFAULT_MAP = { savingsTab: process.env.EXPO_PUBLIC_SAVINGS_TAB ?? 'Saving', spendingTab: process.env.EXPO_PUBLIC_SPENDING_TAB ?? 'Spending' };
+const POLL_MS = 60_000;
 const initial: Persisted = {
   sheetUrl: null, sheetId: null,
-  mapping: { savingsTab: 'Savings', spendingTab: 'Spending' },
-  calendar: 'persian',
+  mapping: DEFAULT_MAP,
+  calendar: 'gregorian',
   switches: { review: true, note: true, tips: true, gemini: false },
   entries: [], unparsed: [], syncedAt: null, lastError: null, sample: false,
 };
+
+function withDefaultSheet(p: Persisted): Partial<Persisted> {
+  const r = extractSheetId(DEFAULT_URL);
+  return r.ok ? { sheetUrl: DEFAULT_URL, sheetId: r.id, mapping: DEFAULT_MAP } : {};
+}
 
 interface Ctx {
   ready: boolean;
@@ -57,10 +68,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         try {
           const q = JSON.parse(raw);
-          const p = { ...initial, ...q, switches: { ...initial.switches, ...(q.switches ?? {}) } } as Persisted;
+          const p = { ...initial, ...q, calendar: 'gregorian', switches: { ...initial.switches, ...(q.switches ?? {}), gemini: false } } as Persisted;
+          if (DEFAULT_URL && !p.sheetId) Object.assign(p, withDefaultSheet(p));
+          if (p.sample) Object.assign(p, { sample: false, entries: [] });
           setState(p);
           setMonth(currentMonth(p.calendar));
         } catch {}
+      }
+      else if (DEFAULT_URL) {
+        const p = { ...initial, ...withDefaultSheet(initial) };
+        setState(p);
       }
     }).finally(() => setReady(true));
   }, []);
@@ -77,10 +94,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (cal && cal !== ref.current.calendar) setMonth(currentMonth(cal));
   }, [save]);
 
-  const runSync = useCallback(async (id: string, mapping: SheetMapping) => {
-    setSyncing(true);
+  const runSync = useCallback(async (id: string, mapping: SheetMapping, silent = false) => {
+    if (!silent) setSyncing(true);
     const r = await syncSheet(id, mapping);
-    setSyncing(false);
+    if (!silent) setSyncing(false);
     if (r.ok) {
       save({ ...ref.current, entries: r.entries, unparsed: r.unparsed, syncedAt: new Date().toISOString(), lastError: null, sample: false });
       return true;
@@ -108,6 +125,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const useSample = useCallback((entries: Entry[]) => {
     save({ ...ref.current, entries, unparsed: [], syncedAt: new Date().toISOString(), lastError: null, sample: true, sheetId: null, sheetUrl: null });
   }, [save]);
+
+  // keep in step with the sheet: every minute while open, and when the app comes back
+  useEffect(() => {
+    if (!ready || !state.sheetId) return;
+    const tick = () => { if (!ref.current.sheetId) return; runSync(ref.current.sheetId, ref.current.mapping, true); };
+    const timer = setInterval(tick, POLL_MS);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') tick(); });
+    return () => { clearInterval(timer); sub.remove(); };
+  }, [ready, state.sheetId, runSync]);
 
   // sync on app open
   const opened = useRef(false);

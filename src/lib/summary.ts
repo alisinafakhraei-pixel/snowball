@@ -63,6 +63,8 @@ export function summarize(all: Entry[], cal: Calendar, month: MonthKey): MonthSu
     saved: sum(curSv), spent: sum(curSp),
     prevSaved: sum(inMonth(savings, cal, prev)), prevSpent: sum(inMonth(spending, cal, prev)),
     totalSaved: sum(savings),
+    goal: curSv.reduce((a, e) => a + (e.goal ?? 0), 0),
+    income: curSv.reduce((a, e) => a + (e.income ?? 0), 0),
     categories: byCategory(curSp),
     prevCategories: byCategory(inMonth(spending, cal, prev)),
     prev3Avg,

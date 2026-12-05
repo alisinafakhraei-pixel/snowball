@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useStore } from '../lib/store';
-import { Badge, Button, CalendarToggle, Field, Header, Notice, Row, Screen, T, Tile } from '../ui/kit';
+import { Badge, Button, Field, Header, Notice, Row, Screen, T, Tile } from '../ui/kit';
 
 export default function CheckData() {
   const r = useRouter();
@@ -45,7 +45,6 @@ export default function CheckData() {
         {!state.sheetId ? <T v="meta" muted>Connect a sheet to check it again. You are looking at sample data.</T> : null}
         {msg ? <T v="row">{msg}</T> : null}
       </Tile>
-      <Tile><T v="tile">Calendar</T><T v="row" muted>Dates are read in either calendar. This sets how months are shown.</T><CalendarToggle /></Tile>
       <Button label="Looks right, go to Home" onPress={() => r.replace('/home')} />
     </Screen>
   );

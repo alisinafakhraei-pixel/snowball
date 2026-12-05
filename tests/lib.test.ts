@@ -146,3 +146,28 @@ describe('gemini output validation', () => {
     expect(validateReview(null)).toBeNull();
   });
 });
+
+import { readFileSync } from 'node:fs';
+describe('real sheet shape', () => {
+  const rows = parseCsv(readFileSync(new URL('./fixtures/saving.csv', import.meta.url), 'utf8'));
+  const r = parseTab(rows, 'Saving', 'savings', undefined, '2026-12-05');
+  it('reads monthly rows and works out the years', () => {
+    expect(r.unparsed).toEqual([]);
+    expect(r.entries).toHaveLength(14);
+    expect(r.entries[0]).toMatchObject({ date: '2025-10-01', amount: 30_000_000, goal: 30_000_000, note: 'iPhone 17' });
+    expect(r.entries[8]).toMatchObject({ date: '2026-07-01', amount: -28_000_000 });
+    expect(r.entries[13]).toMatchObject({ date: '2026-12-01', amount: 115_500_000, income: 247_700_000 });
+  });
+  it('total saved matches the sheet', () => {
+    expect(r.entries.reduce((a, e) => a + e.amount, 0)).toBe(1_043_100_000);
+    const s = summarize(r.entries, 'gregorian', { y: 2026, m: 12 });
+    expect(s.saved).toBe(115_500_000);
+    expect(s.goal).toBe(173_390_000);
+    expect(s.totalSaved).toBe(1_043_100_000);
+  });
+  it('maps the Spending headers', () => {
+    const sp = parseTab(parseCsv('Date,Amount (toman),Item,Type,Category,Payment Method\n1405/09/10,"۱٬۲۰۰٬۰۰۰",Lunch,Need,Food,Card'), 'Spending', 'spending');
+    expect(sp.missingColumns).toEqual([]);
+    expect(sp.entries[0]).toMatchObject({ category: 'Food', item: 'Lunch', amount: 1200000, date: '2026-12-01' });
+  });
+});
