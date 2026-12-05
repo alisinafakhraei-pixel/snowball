@@ -19,7 +19,7 @@ export function T({ v = 'body', muted, weight, color, style, children, ...rest }
 export function Screen({ children, scroll = true, pad = true }: { children: React.ReactNode; scroll?: boolean; pad?: boolean }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
-  const inner = { paddingHorizontal: pad ? space.gutter : 0, paddingTop: ins.top + 16, paddingBottom: 120, gap: space.gap, width: '100%', maxWidth: 560, alignSelf: 'center' } as ViewStyle;
+  const inner = { paddingHorizontal: pad ? space.gutter : 0, paddingTop: ins.top + 32, paddingBottom: 160 + ins.bottom, gap: space.gap, width: '100%', maxWidth: 560, alignSelf: 'center' } as ViewStyle;
   if (!scroll) return <View style={{ flex: 1, backgroundColor: t.bg }}><View style={inner}>{children}</View></View>;
   return <View style={{ flex: 1, backgroundColor: t.bg }}><ScrollView contentContainerStyle={inner}>{children}</ScrollView></View>;
 }

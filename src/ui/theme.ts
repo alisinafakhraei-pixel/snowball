@@ -18,7 +18,12 @@ const dark: typeof light = {
 };
 
 export type Theme = typeof light;
-export const useTheme = (): Theme => (useColorScheme() === 'dark' ? dark : light);
+// Personal build: always the dark theme, so Safari's bars and the page match.
+export const FORCE_DARK = true;
+export const useTheme = (): Theme => {
+  const scheme = useColorScheme();
+  return FORCE_DARK || scheme === 'dark' ? dark : light;
+};
 
 export const space = { gutter: 24, gap: 12, tile: 24 };
 export const radius = { tile: 28, input: 12, pill: 999 };

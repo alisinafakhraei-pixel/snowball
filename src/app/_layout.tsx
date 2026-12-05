@@ -5,10 +5,11 @@ import { Platform, useColorScheme } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StoreProvider } from '../lib/store';
+import { FORCE_DARK } from '../ui/theme';
 
 export default function Root() {
   const [loaded] = useFonts({ GoogleSansFlex_400Regular, GoogleSansFlex_500Medium, GoogleSansFlex_600SemiBold });
-  const dark = useColorScheme() === 'dark';
+  const dark = FORCE_DARK || useColorScheme() === 'dark';
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     // Safari colours its top and bottom bars from the page and theme colour.
@@ -24,7 +25,7 @@ export default function Root() {
     set('theme-color', bg);
     set('color-scheme', dark ? 'dark' : 'light');
     set('apple-mobile-web-app-capable', 'yes');
-    set('apple-mobile-web-app-status-bar-style', dark ? 'black-translucent' : 'default');
+    set('apple-mobile-web-app-status-bar-style', 'black');
     const vp = document.querySelector('meta[name="viewport"]');
     if (vp && !vp.getAttribute('content')?.includes('viewport-fit')) vp.setAttribute('content', vp.getAttribute('content') + ', viewport-fit=cover');
   }, [dark]);
@@ -32,7 +33,7 @@ export default function Root() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <StatusBar style="auto" />
+        <StatusBar style={dark ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, animation: 'fade' }} />
       </StoreProvider>
     </SafeAreaProvider>

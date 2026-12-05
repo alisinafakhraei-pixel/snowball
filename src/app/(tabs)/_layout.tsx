@@ -14,7 +14,7 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const parent: Record<string, string> = { investments: 'savings', category: 'spending', settings: 'home', import: 'coach', analyzing: 'coach', result: 'coach' };
   const current = parent[activeName] ?? activeName;
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: ins.bottom + 12, alignItems: 'center' }}>
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 20, alignItems: 'center' }}>
       <View style={{ flexDirection: 'row', backgroundColor: t.surfaceRaised, borderRadius: radius.pill, padding: 6, gap: 4, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 16, shadowOffset: { width: 0, height: 4 }, elevation: 8 }}>
         {SHOWN.map(([name, label]) => {
           const on = current === name;
