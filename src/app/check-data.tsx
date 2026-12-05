@@ -10,10 +10,16 @@ export default function CheckData() {
   const [sp, setSp] = useState(state.mapping.spendingTab);
   const count = (type: string) => state.entries.filter((e) => e.type === type).length;
   const bad = (tab: string) => state.unparsed.filter((u) => u.tab === tab);
+  const [msg, setMsg] = useState<string | null>(null);
+  const canRecheck = !!state.sheetId && sv.trim() !== '' && sp.trim() !== '';
   const recheck = async () => {
-    update({ mapping: { savingsTab: sv.trim(), spendingTab: sp.trim() } });
+    setMsg(null);
+    const mapping = { savingsTab: sv.trim(), spendingTab: sp.trim() };
+    // sync reads the latest saved mapping, so save the names first
+    update({ mapping });
     const ok = await sync();
-    if (!ok) r.push('/sync-problem');
+    if (ok) setMsg('Checked. Everything above is up to date.');
+    else r.push('/sync-problem');
   };
   return (
     <Screen>
@@ -35,7 +41,9 @@ export default function CheckData() {
         <T v="tile">Tab names</T>
         <Field label="Savings tab" value={sv} onChangeText={setSv} />
         <Field label="Spending tab" value={sp} onChangeText={setSp} />
-        <Button kind="secondary" label="Check again" busy={syncing} onPress={recheck} />
+        <Button kind="secondary" label="Check again" busy={syncing} disabled={!canRecheck} onPress={recheck} />
+        {!state.sheetId ? <T v="meta" muted>Connect a sheet to check it again. You are looking at sample data.</T> : null}
+        {msg ? <T v="row">{msg}</T> : null}
       </Tile>
       <Tile><T v="tile">Calendar</T><T v="row" muted>Dates are read in either calendar. This sets how months are shown.</T><CalendarToggle /></Tile>
       <Button label="Looks right, go to Home" onPress={() => r.replace('/home')} />
