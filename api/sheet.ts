@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authorize } from './_auth';
 
 // Reads a public Google Sheet. The host is fixed to docs.google.com and only a
 // validated spreadsheet id and tab name are ever sent on. No arbitrary URLs.
@@ -21,11 +22,14 @@ const decode = (s: string) => s.replace(/&amp;/g, '&').replace(/&#39;/g, "'").re
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('cache-control', 'no-store');
+  if (!(await authorize(req))) return res.status(401).json({ error: 'unauthorized' });
   const id = String(req.query.id ?? '');
   const tab = req.query.tab === undefined ? undefined : String(req.query.tab).slice(0, 100);
+  const gid = req.query.gid === undefined ? undefined : String(req.query.gid);
+  if (gid !== undefined && !/^\d{1,12}$/.test(gid)) return res.status(400).json({ error: 'wrong_link' });
   if (!ID_RE.test(id)) return res.status(400).json({ error: 'wrong_link' });
   try {
-    if (!tab) {
+    if (!tab && gid === undefined && req.query.first !== '1') {
       const r = await get(`${HOST}/spreadsheets/d/${id}/htmlview`);
       if (r.status >= 300 && r.status < 400) return res.status(200).json({ error: 'not_public' });
       if (r.status === 404) return res.status(200).json({ error: 'wrong_link' });
@@ -33,7 +37,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!r.ok) return res.status(200).json({ error: 'unavailable', status: r.status });
       return res.status(200).json({ tabs: tabsFromHtml(await r.text()) });
     }
-    const url = `${HOST}/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`;
+    const which = tab ? `&sheet=${encodeURIComponent(tab)}` : gid !== undefined ? `&gid=${gid}` : '';
+    const url = `${HOST}/spreadsheets/d/${id}/gviz/tq?tqx=out:csv${which}`;
     const r = await get(url);
     if (r.status >= 300 && r.status < 400) return res.status(200).json({ error: 'not_public' });
     if (r.status === 404) return res.status(200).json({ error: 'wrong_link' });

@@ -184,3 +184,39 @@ describe('estimated spending', () => {
     expect(estSpent([E('savings', '2026-12-01', 'Savings', 5)])).toBe(0);
   });
 });
+
+import { validateMapping, parseMapped } from '../src/lib/sheet';
+import { validateActions } from '../src/lib/chat';
+describe('AI column mapping', () => {
+  const rows = parseCsv('When,Paid,What,Group\n2026-12-01,"1,200,000",Lunch,Food\nbad,5,x,y\n2026-12-02,"2,000,000",Taxi,Transport\n');
+  it('clamps column numbers the AI returns and skips tabs with no date or amount', () => {
+    expect(validateMapping({ name: 'a', kind: 'spending', layout: 'transactions', date: 0, amount: 9, item: 2, category: 3, goal: -1, income: -1, note: -1 }, 4)?.kind).toBe('skip');
+    expect(validateMapping({ name: 'a', kind: 'spending', layout: 'transactions', date: 0, amount: 1, item: 2, category: 3, goal: -1, income: -1, note: -1 }, 4)?.kind).toBe('spending');
+  });
+  it('reads rows with the mapping and flags unreadable rows', () => {
+    const m = validateMapping({ name: 'a', kind: 'spending', layout: 'transactions', date: 0, amount: 1, item: 2, category: 3, goal: -1, income: -1, note: -1 }, 4)!;
+    const r = parseMapped(rows, m, '2026-12-05');
+    expect(r.entries.map((e) => e.amount)).toEqual([1_200_000, 2_000_000]);
+    expect(r.unparsed).toHaveLength(1);
+  });
+  it('reads a monthly tab with explicit columns', () => {
+    const csv = parseCsv(readFileSync(new URL('./fixtures/saving.csv', import.meta.url), 'utf8'));
+    const m = validateMapping({ name: 'Saving', kind: 'savings', layout: 'monthly', date: 0, amount: 1, item: -1, category: -1, goal: 2, income: 4, note: 6 }, 7)!;
+    const r = parseMapped(csv, m, '2026-12-05');
+    expect(r.entries).toHaveLength(14);
+    expect(r.entries[13]).toMatchObject({ date: '2026-12-01', amount: 115_500_000, goal: 173_390_000, income: 247_700_000 });
+  });
+});
+
+describe('chat actions', () => {
+  it('keeps only complete rows', () => {
+    const ok = validateActions([
+      { type: 'spending', date: '2026-12-04', item: 'Groceries', category: 'Food', amount: 2000000 },
+      { type: 'spending', date: 'nope', item: 'x', category: 'y', amount: 5 },
+      { type: 'other', date: '2026-12-04', item: 'x', category: 'y', amount: 5 },
+      { type: 'savings', date: '2026-12-04', item: 'x', category: 'y', amount: 0 },
+    ]);
+    expect(ok).toEqual([{ type: 'spending', date: '2026-12-04', item: 'Groceries', category: 'Food', amount: 2000000 }]);
+    expect(validateActions('x')).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
+import { useStore } from '../../lib/store';
 import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { T } from '../../ui/kit';
@@ -31,6 +32,8 @@ function TabBar({ state, navigateToTab }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
+  const { ready, mode } = useStore();
+  if (ready && mode === 'none') return <Redirect href="/login" />;
   return (
     <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false }}>
       {SHOWN.map(([name]) => <Tabs.Screen key={name} name={name} />)}

@@ -1,5 +1,7 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
+import { clearEntries } from '../../lib/db';
 import { useStore } from '../../lib/store';
 import { when } from '../../lib/useData';
 import { Button, Header, Row, Screen, Segmented, T, Tile } from '../../ui/kit';
@@ -17,9 +19,10 @@ function Toggle({ label, value, onChange, hint }: { label: string; value: boolea
 
 export default function Settings() {
   const r = useRouter();
-  const { state, update, sync, syncing, disconnect } = useStore();
+  const { state, update, sync, syncing, mode, session, signOut } = useStore();
   const sw = state.switches;
   const t = useTheme();
+  const [confirmDelete, setConfirmDelete] = useState(false);
   return (
     <Screen>
       <Header title="Settings" />
@@ -38,11 +41,11 @@ export default function Settings() {
         </View>
       </Tile>
       <Tile>
-        <T v="tile">Sheet</T>
-        <Row left={state.sample ? 'Sample data' : state.sheetId ? 'Connected by public link' : 'Not connected'} sub={`Last synced ${when(state.syncedAt)}`} />
-        <Button kind="secondary" label="Sync now" busy={syncing} disabled={!state.sheetId} onPress={async () => { const ok = await sync(); if (!ok) r.push('/sync-problem'); }} />
-        <Button kind="secondary" label="Check data" onPress={() => r.push('/check-data')} />
-        <Button kind="secondary" label={state.sheetId ? 'Change sheet' : 'Connect a sheet'} onPress={() => r.push('/connect')} />
+        <T v="tile">{mode === 'owner' ? 'Sheet' : 'Your data'}</T>
+        <Row left={mode === 'owner' ? 'Your Google Sheet, read live' : 'Your saved copy'} sub={`Last updated ${when(state.syncedAt)}`} />
+        {mode === 'user' && session?.user.email ? <Row left="Signed in as" right={session.user.email} /> : null}
+        <Button kind="secondary" label="Sync now" busy={syncing} onPress={async () => { const ok = await sync(); if (!ok) r.push('/sync-problem'); }} />
+        {mode === 'owner' ? <Button kind="secondary" label="Check data" onPress={() => r.push('/check-data')} /> : <Button kind="secondary" label="Bring in data again" onPress={() => r.push('/bring-data')} />}
       </Tile>
       <Tile><T v="tile">Currency</T><T>Toman</T><T v="meta" muted>Snowball only shows Toman.</T></Tile>
       <Tile>
@@ -53,7 +56,16 @@ export default function Settings() {
         <Toggle label="Monthly note" value={sw.note} onChange={(v) => update({ switches: { ...sw, note: v } })} />
       </Tile>
       <Button kind="secondary" label="Compare a file with your sheet" onPress={() => r.push('/import')} />
-      <Button kind="danger" label="Disconnect and clear saved data" onPress={() => { disconnect(); r.replace('/connect'); }} />
+      {mode === 'user' ? (
+        <>
+          {!confirmDelete ? <Button kind="secondary" label="Delete my saved data" onPress={() => setConfirmDelete(true)} /> : (
+            <Tile tone="sand"><T>This deletes every row in your saved copy. Your original sheet or file is not touched.</T><Button kind="danger" label="Yes, delete my data" onPress={async () => { await clearEntries(); await sync(); setConfirmDelete(false); }} /><Button kind="secondary" label="Cancel" onPress={() => setConfirmDelete(false)} /></Tile>
+          )}
+          <Button kind="danger" label="Log out" onPress={async () => { await signOut(); r.replace('/login'); }} />
+        </>
+      ) : (
+        <Button kind="danger" label="Remove owner access from this device" onPress={async () => { await signOut(); r.replace('/login'); }} />
+      )}
       <T v="meta" muted>Snowball never changes your sheet.</T>
     </Screen>
   );

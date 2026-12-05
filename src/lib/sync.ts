@@ -1,7 +1,8 @@
+import { apiFetch } from './api';
 import { parseCsv, parseTab, type TabResult } from './sheet';
 import type { Entry, SheetMapping, Unparsed } from './types';
 
-export type SyncError = 'not_public' | 'wrong_link' | 'missing_tab' | 'missing_column' | 'unavailable' | 'offline';
+export type SyncError = 'not_public' | 'wrong_link' | 'missing_tab' | 'missing_column' | 'unavailable' | 'offline' | 'unauthorized';
 
 export const ERROR_COPY: Record<SyncError, string> = {
   not_public: 'The sheet is not public. Set General access to Anyone with the link.',
@@ -10,14 +11,13 @@ export const ERROR_COPY: Record<SyncError, string> = {
   missing_column: 'A column was not found. Check the column names.',
   unavailable: 'Google did not answer. Try again in a moment.',
   offline: 'You are offline.',
+  unauthorized: 'Your session ended. Log in again.',
 };
-
-const BASE = process.env.EXPO_PUBLIC_API_BASE ?? '';
 
 async function call(params: Record<string, string>): Promise<{ csv?: string; tabs?: string[]; error?: SyncError }> {
   const q = new URLSearchParams(params).toString();
   try {
-    const r = await fetch(`${BASE}/api/sheet?${q}`);
+    const r = await apiFetch(`/api/sheet?${q}`);
     return await r.json();
   } catch {
     return { error: 'offline' };

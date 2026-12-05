@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { askCoach, chatContext, type ChatMsg } from '../../lib/chat';
+import { askCoach, chatContext, type ChatMsg, type ProposedRow } from '../../lib/chat';
+import { insertEntries } from '../../lib/db';
+import { toman } from '../../lib/numbers';
 import { useStore } from '../../lib/store';
 import { T } from '../../ui/kit';
 import { font, radius, size, useTheme } from '../../ui/theme';
@@ -13,10 +15,12 @@ let history: ChatMsg[] = [];
 export default function Ask() {
   const t = useTheme();
   const ins = useSafeAreaInsets();
-  const { state, month } = useStore();
+  const { state, month, mode, reloadData } = useStore();
   const [msgs, setMsgs] = useState<ChatMsg[]>(history);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [proposal, setProposal] = useState<ProposedRow[] | null>(null);
+  const canEdit = mode === 'user';
   const scroller = useRef<any>(null);
   const on = state.switches.gemini;
 
@@ -25,10 +29,20 @@ export default function Ask() {
     if (!v || busy || !on) return;
     const next: ChatMsg[] = [...msgs, { role: 'user', text: v }];
     history = next; setMsgs(next); setText(''); setBusy(true);
-    const r = await askCoach(next, chatContext(state.entries, state.calendar, month));
+    const r = await askCoach(next, chatContext(state.entries, state.calendar, month, canEdit));
     const done: ChatMsg[] = [...next, { role: 'assistant', text: r.ok ? r.text : r.error }];
     history = done; setMsgs(done); setBusy(false);
+    setProposal(r.ok && canEdit && r.actions.length ? r.actions : null);
     setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 50);
+  };
+
+  const confirm = async () => {
+    if (!proposal) return;
+    setBusy(true);
+    const e = await insertEntries(proposal, 'chat');
+    if (!e) await reloadData();
+    const note: ChatMsg = { role: 'assistant', text: e ? 'I could not save those rows. Try again.' : `Added ${proposal.length} ${proposal.length === 1 ? 'row' : 'rows'} to your data.` };
+    history = [...history, note]; setMsgs(history); setProposal(null); setBusy(false);
   };
 
   return (
@@ -36,7 +50,7 @@ export default function Ask() {
       <ScrollView ref={scroller} contentContainerStyle={{ paddingHorizontal: 24, paddingTop: ins.top + 48, paddingBottom: 24, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' }} keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}>
         <T v="title" accessibilityRole="header">Ask</T>
-        <T muted>Ask for tips and tricks about your own numbers.</T>
+        <T muted>{canEdit ? 'Ask for tips, or tell me to add something, like: add 2,000,000 spent on groceries yesterday.' : 'Ask for tips and tricks about your own numbers. Your data lives in your Google Sheet, so add new rows there.'}</T>
         {!on ? <View style={{ backgroundColor: t.warningSoft, borderRadius: radius.input, padding: 16 }}><T color={t.warning}>Turn on Gemini review in Settings to chat.</T></View> : null}
         {msgs.length === 0 && on ? (
           <View style={{ gap: 8 }}>
@@ -52,7 +66,17 @@ export default function Ask() {
             <T color={m.role === 'user' ? t.onPrimary : t.ink} selectable>{m.text}</T>
           </View>
         ))}
-        {busy ? <T muted>Thinking</T> : null}
+        {proposal ? (
+          <View style={{ backgroundColor: t.surface, borderRadius: 20, padding: 16, gap: 8 }}>
+            <T weight="medium">Add these to your data?</T>
+            {proposal.map((p, i) => <T key={i} v="row">{p.date}, {p.type === 'savings' ? 'Saved' : 'Spent'} {toman(p.amount)}{p.item ? `, ${p.item}` : ''}{p.category ? `, ${p.category}` : ''}</T>)}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable accessibilityRole="button" onPress={confirm} disabled={busy} style={{ minHeight: 44, borderRadius: radius.pill, backgroundColor: t.primary, paddingHorizontal: 20, justifyContent: 'center' }}><T weight="medium" color={t.onPrimary}>Add</T></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => setProposal(null)} style={{ minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: t.lineStrong, paddingHorizontal: 20, justifyContent: 'center' }}><T weight="medium">Cancel</T></Pressable>
+            </View>
+          </View>
+        ) : null}
+        {busy && !proposal ? <T muted>Thinking</T> : null}
         <View style={{ height: 120 }} />
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(ins.bottom, 12) + 84, alignItems: 'center', paddingHorizontal: 24 }}>

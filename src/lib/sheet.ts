@@ -73,13 +73,15 @@ const findCol = (h: string[], names: string[]) => {
 };
 
 /** Monthly tab: one row per month (month name, optionally with a year), amount can be negative. */
-function parseMonthlyTab(rows: string[][], tab: string, today: string): TabResult {
+type MonthlyCols = { date?: number; amount?: number; goal?: number; income?: number; note?: number };
+
+function parseMonthlyTab(rows: string[][], tab: string, today: string, given?: MonthlyCols): TabResult {
   const h = (rows[0] ?? []).map(norm);
-  const date = findCol(h, ['date', 'month']);
-  const amount = findCol(h, ['monthly savings']);
-  const goal = findCol(h, ['savings goal', 'goal']);
-  const income = findCol(h, ['total income', 'income']);
-  const note = findCol(h, ['major spending', 'notes', 'note']);
+  const date = given ? given.date : findCol(h, ['date', 'month']);
+  const amount = given ? given.amount : findCol(h, ['monthly savings']);
+  const goal = given ? given.goal : findCol(h, ['savings goal', 'goal']);
+  const income = given ? given.income : findCol(h, ['total income', 'income']);
+  const note = given ? given.note : findCol(h, ['major spending', 'notes', 'note']);
   const columns: Partial<ColumnMap> = {};
   if (date !== undefined) columns.date = date;
   if (amount !== undefined) columns.amount = amount;
@@ -154,4 +156,58 @@ export function parseTab(rows: string[][], tab: string, type: EntryType, overrid
     entries.push({ type, date, item: (r[c.item] ?? '').trim(), category: (r[c.category] ?? '').trim() || 'Other', amount, row });
   });
   return { entries, unparsed, rowCount, missingColumns, columns };
+}
+
+export interface TabMapping {
+  name: string;
+  kind: 'savings' | 'spending' | 'skip';
+  layout: 'transactions' | 'monthly';
+  date: number;
+  amount: number;
+  item: number;
+  category: number;
+  goal: number;
+  income: number;
+  note: number;
+  why?: string;
+}
+
+/** Checks what the AI returned. Column numbers must exist in the sheet. Anything odd makes the tab skipped. */
+export function validateMapping(m: any, width: number): TabMapping | null {
+  if (!m || typeof m.name !== 'string') return null;
+  const kind = m.kind === 'savings' || m.kind === 'spending' ? m.kind : 'skip';
+  const layout = m.layout === 'monthly' ? 'monthly' : 'transactions';
+  const col = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < width ? v : -1);
+  const out: TabMapping = { name: m.name, kind, layout, date: col(m.date), amount: col(m.amount), item: col(m.item), category: col(m.category), goal: col(m.goal), income: col(m.income), note: col(m.note), why: typeof m.why === 'string' ? m.why.slice(0, 200) : undefined };
+  if (kind !== 'skip' && (out.date < 0 || out.amount < 0)) return { ...out, kind: 'skip', why: 'Could not find a date and amount column.' };
+  return out;
+}
+
+/** Reads a tab with explicit column numbers. */
+export function parseMapped(rows: string[][], m: TabMapping, today: string = todayIso()): TabResult {
+  const empty: TabResult = { entries: [], unparsed: [], rowCount: 0, missingColumns: [], columns: {} };
+  if (m.kind === 'skip') return empty;
+  const opt = (n: number) => (n >= 0 ? n : undefined);
+  if (m.layout === 'monthly') {
+    if (m.kind !== 'savings') return { ...empty, unparsed: [{ tab: m.name, row: 1, reason: 'Monthly layout is only supported for savings' }] };
+    return parseMonthlyTab(rows, m.name, today, { date: m.date, amount: m.amount, goal: opt(m.goal), income: opt(m.income), note: opt(m.note) });
+  }
+  const entries: Entry[] = [];
+  const unparsed: Unparsed[] = [];
+  let rowCount = 0;
+  rows.slice(1).forEach((r, idx) => {
+    if (r.every((x) => !x || !String(x).trim())) return;
+    rowCount++;
+    const row = idx + 2;
+    const date = parseDate(r[m.date]);
+    const amount = parseAmount(r[m.amount]);
+    if (!date) return void unparsed.push({ tab: m.name, row, reason: 'Date not understood' });
+    if (amount === null) return void unparsed.push({ tab: m.name, row, reason: 'Amount not a number' });
+    const e: Entry = { type: m.kind as EntryType, date, item: m.item >= 0 ? (r[m.item] ?? '').trim() : '', category: (m.category >= 0 ? (r[m.category] ?? '').trim() : '') || (m.kind === 'savings' ? 'Savings' : 'Other'), amount, row };
+    if (m.goal >= 0) { const g = parseAmount(r[m.goal]); if (g !== null) e.goal = g; }
+    if (m.income >= 0) { const g = parseAmount(r[m.income]); if (g !== null) e.income = g; }
+    if (m.note >= 0 && (r[m.note] ?? '').trim()) e.note = r[m.note].trim();
+    entries.push(e);
+  });
+  return { entries, unparsed, rowCount, missingColumns: [], columns: {} };
 }

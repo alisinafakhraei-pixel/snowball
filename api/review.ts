@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authorize } from './_auth';
 
 // Optional Gemini review. The key lives only in the GEMINI_API_KEY environment variable.
 // Only monthly aggregates arrive here, never whole sheets. All numbers come from the app.
@@ -22,6 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(200).json({ error: 'not_configured' });
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
+  if (!(await authorize(req))) return res.status(401).json({ error: 'unauthorized' });
   const body = typeof req.body === 'string' ? safeParse(req.body) : req.body;
   if (!body || typeof body !== 'object' || JSON.stringify(body).length > 20000) return res.status(400).json({ error: 'bad_request' });
   const prompt = [

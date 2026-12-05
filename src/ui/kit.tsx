@@ -20,7 +20,7 @@ export function T({ v = 'body', muted, weight, color, style, children, ...rest }
 export function Screen({ children, scroll = true, pad = true }: { children: React.ReactNode; scroll?: boolean; pad?: boolean }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
-  const { sync, state } = useStore();
+  const { sync, mode } = useStore();
   const [pull, setPull] = React.useState(0);
   const [busy, setBusy] = React.useState(false);
   const startY = React.useRef<number | null>(null);
@@ -28,7 +28,7 @@ export function Screen({ children, scroll = true, pad = true }: { children: Reac
   const inner = { paddingHorizontal: pad ? space.gutter : 0, paddingTop: ins.top + 48, paddingBottom: 160 + ins.bottom, gap: space.gap, width: '100%', maxWidth: 560, alignSelf: 'center' } as ViewStyle;
   if (!scroll) return <View style={{ flex: 1, backgroundColor: t.bg }}><View style={inner}>{children}</View></View>;
   const refresh = async () => {
-    if (busy || !state.sheetId) return;
+    if (busy || mode === 'none') return;
     setBusy(true);
     await sync();
     setBusy(false);
@@ -254,14 +254,14 @@ export function ProfileMenu() {
   const t = useTheme();
   const r = useRouter();
   const ins = useSafeAreaInsets();
-  const { state, update, sync } = useStore();
+  const { update, sync, mode } = useStore();
   const [open, setOpen] = React.useState(false);
   const go = (fn: () => void) => () => { setOpen(false); fn(); };
   const isDark = t.bg === '#08090a';
   const items: { label: string; onPress: () => void }[] = [
     { label: 'Settings', onPress: go(() => r.push('/settings')) },
     { label: 'Sync now', onPress: go(() => { sync(); }) },
-    { label: 'Check data', onPress: go(() => r.push('/check-data')) },
+    mode === 'owner' ? { label: 'Check data', onPress: go(() => r.push('/check-data')) } : { label: 'Bring in data', onPress: go(() => r.push('/bring-data')) },
     { label: isDark ? 'Switch to light' : 'Switch to dark', onPress: go(() => update({ theme: isDark ? 'light' : 'dark' })) },
   ];
   return (
