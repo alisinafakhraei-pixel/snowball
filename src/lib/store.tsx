@@ -22,6 +22,7 @@ export interface Persisted {
   sample: boolean;
   theme: ThemeChoice;
   accent: AccentKey;
+  aiMigrated: boolean;
 }
 
 const KEY = 'snowball-state-v1';
@@ -33,8 +34,8 @@ const initial: Persisted = {
   sheetUrl: null, sheetId: null,
   mapping: DEFAULT_MAP,
   calendar: 'gregorian',
-  switches: { review: true, note: true, tips: true, gemini: false },
-  entries: [], unparsed: [], syncedAt: null, lastError: null, sample: false, theme: 'dark', accent: 'blue',
+  switches: { review: true, note: true, tips: true, gemini: true },
+  entries: [], unparsed: [], syncedAt: null, lastError: null, sample: false, theme: 'dark', accent: 'blue', aiMigrated: true,
 };
 
 function withDefaultSheet(p: Persisted): Partial<Persisted> {
@@ -71,7 +72,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         try {
           const q = JSON.parse(raw);
-          const p = { ...initial, ...q, calendar: 'gregorian', switches: { ...initial.switches, ...(q.switches ?? {}), gemini: false } } as Persisted;
+          const p = { ...initial, ...q, calendar: 'gregorian', switches: { ...initial.switches, ...(q.switches ?? {}), gemini: q.aiMigrated ? (q.switches?.gemini ?? true) : true }, aiMigrated: true } as Persisted;
           if (DEFAULT_URL && !p.sheetId) Object.assign(p, withDefaultSheet(p));
           if (p.sample) Object.assign(p, { sample: false, entries: [] });
           setState(p);

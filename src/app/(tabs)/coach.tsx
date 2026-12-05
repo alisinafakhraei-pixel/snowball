@@ -26,7 +26,7 @@ export default function Coach() {
           <Tile><T v="tile">What you added</T><T>{rev.added}</T></Tile>
           <T v="meta" muted>This is a summary of your own data, not financial advice.</T>
         </>
-      ) : null}
+      ) : <Tile><T muted>Writing your review</T></Tile>}
       <Button kind="secondary" label="Compare a file with your sheet" onPress={() => r.push('/import')} />
     </Screen>
   );

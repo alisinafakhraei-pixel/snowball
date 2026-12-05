@@ -49,6 +49,7 @@ export default function Settings() {
         <T v="tile">Analysis</T>
         <Toggle label="Monthly review" value={sw.review} onChange={(v) => update({ switches: { ...sw, review: v } })} />
         <Toggle label="Tips" value={sw.tips} onChange={(v) => update({ switches: { ...sw, tips: v } })} />
+        <Toggle label="Gemini review" hint="Totals by category, no item names or rows, go to Google. Falls back to simple rules if it fails." value={sw.gemini} onChange={(v) => update({ switches: { ...sw, gemini: v } })} />
         <Toggle label="Monthly note" value={sw.note} onChange={(v) => update({ switches: { ...sw, note: v } })} />
       </Tile>
       <Button kind="secondary" label="Compare a file with your sheet" onPress={() => r.push('/import')} />
