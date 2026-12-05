@@ -17,7 +17,8 @@ export default function Spending() {
       <Header title="Spending" />
       <CalendarToggle />
       <MonthSwitcher />
-      {empty ? <Empty title="No spending yet" body="Rows in your Spending tab show up here after a sync." /> : (
+      {s.spent === 0 && s.estimatedSpent > 0 ? <Tile tone="sand"><T muted>Estimated spending in {monthLabel(state.calendar, month)}</T><T v="title">{toman(s.estimatedSpent)}</T><T v="row" muted>Toman. Income minus what you saved. Add rows to the Spending tab for exact numbers by category.</T></Tile> : null}
+      {empty ? <Empty title="No spending yet" body="Rows in your Spending tab show up here after a sync." /> : s.spent === 0 && s.estimatedSpent > 0 ? null : (
         <>
           <Tile tone="sand"><T muted>Spent in {monthLabel(state.calendar, month)}</T><T v="key">{toman(s.spent)}</T><T v="row" muted>Toman{ch !== null ? `, ${ch >= 0 ? 'up' : 'down'} ${Math.abs(ch)}% on ${monthName(state.calendar, addMonths(month, -1))}` : ''}</T></Tile>
           <Tile>

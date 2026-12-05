@@ -25,8 +25,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const body = typeof req.body === 'string' ? safeParse(req.body) : req.body;
   if (!body || typeof body !== 'object' || JSON.stringify(body).length > 20000) return res.status(400).json({ error: 'bad_request' });
   const prompt = [
-    'You review one month of personal finances in Toman. Use only the figures given. Do not invent numbers.',
-    'Write short, plain sentences in sentence case. No emoji, no em dashes. This is a summary of the data, not financial advice.',
+    'You are a practical money coach reviewing one month of personal finances in Toman. Use only the figures given. Do not invent numbers.',
+    'Write every amount in full with a comma every three digits, for example 115,500,000. Never use M, K, dots or abbreviations for amounts.',
+    'Give concrete tips: each tip names an exact amount or target and a next step, for example how much to set aside per week to reach the goal, or which month pattern to repeat or avoid. Use the history, goal, income and savings rate. Spending is estimated as income minus saved when there are no spending rows, so call it an estimate.',
+    'Write 3 to 4 tips, short plain sentences, sentence case, no emoji, no em dashes. This is a summary of the data, not financial advice.',
     'Data (JSON):',
     JSON.stringify(body),
   ].join('\n');

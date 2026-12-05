@@ -6,7 +6,7 @@ import { monthName, addMonths } from '../../lib/dates';
 import { useReview } from '../../lib/review';
 import { useStore } from '../../lib/store';
 import { useData } from '../../lib/useData';
-import { Bar, Empty, GoalChart, History, LinkText, Notice, Row, Screen, T, Tile } from '../../ui/kit';
+import { Bar, Empty, GoalChart, History, LinkText, Notice, ProfileMenu, Row, Screen, T, Tile } from '../../ui/kit';
 import { useTheme } from '../../ui/theme';
 
 export default function Home() {
@@ -28,7 +28,10 @@ export default function Home() {
   const hasGoals = goalRows.some((g) => g.goal > 0);
   return (
     <Screen>
-      <T weight="semi" v="tile">Snowball</T>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <T weight="semi" v="tile">Snowball</T>
+        <ProfileMenu />
+      </View>
       {state.lastError ? <Tile tone="sand" onPress={() => r.push('/sync-problem')}><T weight="medium" color={t.warning}>Last sync failed. Showing saved numbers.</T><T v="row" color={t.warning}>Tap to see what went wrong.</T></Tile> : null}
       {empty ? <Empty title="Your sheet is empty" body="Add rows to the Savings and Spending tabs. The app updates by itself." /> : null}
       {!empty && monthEmpty ? <Empty title="Nothing this month yet" body="No savings or spending rows fall in this month." /> : null}
@@ -50,6 +53,13 @@ export default function Home() {
                 </Tile>
               ) : null}
               {s.income > 0 ? <Tile><T muted>Income</T><T v="title">{toman(s.income)}</T><T v="row" muted>Toman, from your sheet</T></Tile> : null}
+              {s.spent === 0 && s.estimatedSpent > 0 ? (
+                <Tile tone="sand">
+                  <T muted>Estimated spending</T>
+                  <T v="title">{toman(s.estimatedSpent)}</T>
+                  <T v="row" muted>Toman. Income minus what you saved{changePct(s.estimatedSpent, s.prevEstimatedSpent) !== null ? `, ${s.estimatedSpent >= s.prevEstimatedSpent ? 'up' : 'down'} ${Math.abs(changePct(s.estimatedSpent, s.prevEstimatedSpent) ?? 0)}% on ${prevName}` : ''}. Add rows to the Spending tab for exact numbers.</T>
+                </Tile>
+              ) : null}
               {s.spent > 0 ? (
                 <Tile tone="sand">
                   <T muted>Spent</T>

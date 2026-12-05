@@ -13,9 +13,15 @@ export function validateReview(x: any): Omit<Review, 'source'> | null {
 /** Aggregates only. No item names, no raw rows. */
 export function aggregate(s: MonthSummary) {
   return {
-    saved: s.saved, spent: s.spent, previousSaved: s.prevSaved, previousSpent: s.prevSpent,
+    month: `${s.month.y}-${String(s.month.m).padStart(2, '0')}`,
+    saved: s.saved, goal: s.goal, income: s.income,
+    savingsRatePercent: s.income > 0 ? Math.round((s.saved / s.income) * 100) : null,
+    spentFromSpendingTab: s.spent, estimatedSpentFromIncome: s.estimatedSpent,
+    previousSaved: s.prevSaved, previousSpent: s.prevSpent, previousEstimatedSpent: s.prevEstimatedSpent,
     categories: s.categories.map((c) => ({ name: c.name, amount: c.amount })),
-    previousCategories: s.prevCategories, savingsLastSixMonths: s.savingsHistory.map((h) => h.amount),
+    previousCategories: s.prevCategories,
+    savedLastSixMonths: s.savingsHistory.map((h) => h.amount),
+    totalSaved: s.totalSaved,
     earlierMonthsWithData: s.earlierMonths,
   };
 }

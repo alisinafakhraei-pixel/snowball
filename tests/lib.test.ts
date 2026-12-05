@@ -176,3 +176,11 @@ describe('real sheet shape', () => {
     expect(sp.entries[0]).toMatchObject({ category: 'Food', item: 'Lunch', amount: 1200000, date: '2026-12-01' });
   });
 });
+
+import { estSpent } from '../src/lib/summary';
+describe('estimated spending', () => {
+  it('is income minus saved, zero without income', () => {
+    expect(estSpent([{ ...E('savings', '2026-12-01', 'Savings', 115_500_000), income: 247_700_000 }])).toBe(132_200_000);
+    expect(estSpent([E('savings', '2026-12-01', 'Savings', 5)])).toBe(0);
+  });
+});

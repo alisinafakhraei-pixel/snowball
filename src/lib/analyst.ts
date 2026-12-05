@@ -44,6 +44,16 @@ export function rulesReview(s: MonthSummary): Review {
     }
   });
 
+  if (s.income > 0) {
+    wentWell.push(s.saved > 0 ? `You saved ${Math.round((s.saved / s.income) * 100)}% of your income.` : 'You kept spending under your income.');
+    if (s.prevEstimatedSpent > 0 && s.estimatedSpent > s.prevEstimatedSpent * 1.25) {
+      watchOut.push(`Estimated spending, income minus saved, is up from ${toman(s.prevEstimatedSpent)} to ${toman(s.estimatedSpent)}.`);
+    }
+  }
+  if (s.goal > 0) {
+    const weekly = Math.ceil(s.goal / 4 / 100_000) * 100_000;
+    tips.push(`To reach your goal of ${toman(s.goal)} next month, set aside ${toman(weekly)} every week, as soon as income arrives.`);
+  }
   const top = s.categories[0];
   let added = 'Nothing new to add yet.';
   if (hasHistory && top) {

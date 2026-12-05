@@ -56,6 +56,8 @@ export interface MonthSummary {
   savingsEntries: Entry[];
   goal: number;
   income: number;
+  estimatedSpent: number;
+  prevEstimatedSpent: number;
   savingsHistory: { month: MonthKey; amount: number }[];
   earlierMonths: number; // how many earlier months have any data
   biggestNewPurchase: Entry | null;

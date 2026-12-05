@@ -41,6 +41,13 @@ export function history(entries: Entry[], cal: Calendar, end: MonthKey, count = 
   }));
 }
 
+/** Income minus what was saved. Zero when the sheet has no income for the month. */
+export function estSpent(savingsRows: Entry[]): number {
+  const income = savingsRows.reduce((a, e) => a + (e.income ?? 0), 0);
+  if (income <= 0) return 0;
+  return Math.max(0, income - sum(savingsRows));
+}
+
 export function summarize(all: Entry[], cal: Calendar, month: MonthKey): MonthSummary {
   const savings = all.filter((e) => e.type === 'savings');
   const spending = all.filter((e) => e.type === 'spending');
@@ -65,6 +72,8 @@ export function summarize(all: Entry[], cal: Calendar, month: MonthKey): MonthSu
     totalSaved: sum(savings),
     goal: curSv.reduce((a, e) => a + (e.goal ?? 0), 0),
     income: curSv.reduce((a, e) => a + (e.income ?? 0), 0),
+    estimatedSpent: estSpent(curSv),
+    prevEstimatedSpent: estSpent(inMonth(savings, cal, prev)),
     categories: byCategory(curSp),
     prevCategories: byCategory(inMonth(spending, cal, prev)),
     prev3Avg,

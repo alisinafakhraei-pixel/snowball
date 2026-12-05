@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
+import { Modal, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { font, radius, size, space, useTheme } from './theme';
@@ -25,7 +25,7 @@ export function Screen({ children, scroll = true, pad = true }: { children: Reac
   const [busy, setBusy] = React.useState(false);
   const startY = React.useRef<number | null>(null);
   const atTop = React.useRef(true);
-  const inner = { paddingHorizontal: pad ? space.gutter : 0, paddingTop: ins.top + 32, paddingBottom: 160 + ins.bottom, gap: space.gap, width: '100%', maxWidth: 560, alignSelf: 'center' } as ViewStyle;
+  const inner = { paddingHorizontal: pad ? space.gutter : 0, paddingTop: ins.top + 48, paddingBottom: 160 + ins.bottom, gap: space.gap, width: '100%', maxWidth: 560, alignSelf: 'center' } as ViewStyle;
   if (!scroll) return <View style={{ flex: 1, backgroundColor: t.bg }}><View style={inner}>{children}</View></View>;
   const refresh = async () => {
     if (busy || !state.sheetId) return;
@@ -246,5 +246,42 @@ export function GoalChart({ rows, cal }: { rows: { month: MonthKeyT; saved: numb
       </View>
       <T v="meta" muted>Grey is the goal. Colour is what you saved.</T>
     </View>
+  );
+}
+
+/** Round profile icon at the top right. Opens a small menu. */
+export function ProfileMenu() {
+  const t = useTheme();
+  const r = useRouter();
+  const ins = useSafeAreaInsets();
+  const { state, update, sync } = useStore();
+  const [open, setOpen] = React.useState(false);
+  const go = (fn: () => void) => () => { setOpen(false); fn(); };
+  const isDark = t.bg === '#08090a';
+  const items: { label: string; onPress: () => void }[] = [
+    { label: 'Settings', onPress: go(() => r.push('/settings')) },
+    { label: 'Sync now', onPress: go(() => { sync(); }) },
+    { label: 'Check data', onPress: go(() => r.push('/check-data')) },
+    { label: isDark ? 'Switch to light' : 'Switch to dark', onPress: go(() => update({ theme: isDark ? 'light' : 'dark' })) },
+  ];
+  return (
+    <>
+      <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" onPress={() => setOpen(true)}
+        style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+        <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: t.ink, marginTop: -6 }} />
+        <View style={{ width: 24, height: 12, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: t.ink, marginTop: 3 }} />
+      </Pressable>
+      <Modal transparent visible={open} animationType="fade" onRequestClose={() => setOpen(false)}>
+        <Pressable accessibilityLabel="Close menu" onPress={() => setOpen(false)} style={{ flex: 1 }}>
+          <View style={{ position: 'absolute', top: ins.top + 100, right: 24, width: 220, backgroundColor: t.surfaceRaised, borderRadius: 20, paddingVertical: 8, borderWidth: 1, borderColor: t.line, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 12 }}>
+            {items.map((it) => (
+              <Pressable key={it.label} accessibilityRole="menuitem" onPress={it.onPress} style={{ minHeight: 48, paddingHorizontal: 20, justifyContent: 'center' }}>
+                <T>{it.label}</T>
+              </Pressable>
+            ))}
+          </View>
+        </Pressable>
+      </Modal>
+    </>
   );
 }
