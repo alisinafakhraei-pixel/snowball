@@ -1,0 +1,152 @@
+import React from 'react';
+import { Pressable, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { font, radius, size, space, useTheme } from './theme';
+import { useStore } from '../lib/store';
+import { monthLabel, addMonths, monthName, currentMonth, monthIndex } from '../lib/dates';
+import { monthsWithData } from '../lib/summary';
+
+type Variant = 'key' | 'title' | 'tile' | 'body' | 'row' | 'meta';
+export function T({ v = 'body', muted, weight, color, style, children, ...rest }: { v?: Variant; muted?: boolean; weight?: 'regular' | 'medium' | 'semi'; color?: string; style?: TextStyle; children: React.ReactNode } & Omit<React.ComponentProps<typeof Text>, 'style'>) {
+  const t = useTheme();
+  const fs = { key: size.key, title: size.title, tile: size.tile, body: size.body, row: size.row, meta: size.meta }[v];
+  const w = weight ?? (v === 'key' || v === 'title' || v === 'tile' ? 'medium' : 'regular');
+  return <Text {...rest} style={[{ color: color ?? (muted ? t.inkMuted : t.ink), fontSize: fs, fontFamily: font[w === 'regular' ? 'regular' : w === 'medium' ? 'medium' : 'semi'], lineHeight: Math.round(fs * 1.3) }, style]}>{children}</Text>;
+}
+
+export function Screen({ children, scroll = true, pad = true }: { children: React.ReactNode; scroll?: boolean; pad?: boolean }) {
+  const t = useTheme();
+  const ins = useSafeAreaInsets();
+  const inner = { paddingHorizontal: pad ? space.gutter : 0, paddingTop: ins.top + 16, paddingBottom: 120, gap: space.gap, width: '100%', maxWidth: 560, alignSelf: 'center' } as ViewStyle;
+  if (!scroll) return <View style={{ flex: 1, backgroundColor: t.bg }}><View style={inner}>{children}</View></View>;
+  return <View style={{ flex: 1, backgroundColor: t.bg }}><ScrollView contentContainerStyle={inner}>{children}</ScrollView></View>;
+}
+
+type Tone = 'surface' | 'blue' | 'green' | 'sand' | 'inverse';
+export function Tile({ tone = 'surface', children, style, onPress }: { tone?: Tone; children: React.ReactNode; style?: ViewStyle; onPress?: () => void }) {
+  const t = useTheme();
+  const bg = { surface: t.surface, blue: t.tintBlue, green: t.tintGreen, sand: t.tintSand, inverse: t.inverse }[tone];
+  const s: ViewStyle = { backgroundColor: bg, borderRadius: radius.tile, padding: space.tile, gap: 8 };
+  if (onPress) return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s, pressed && { opacity: 0.85 }, style]}>{children}</Pressable>;
+  return <View style={[s, style]}>{children}</View>;
+}
+
+export function Button({ label, onPress, kind = 'primary', disabled, busy }: { label: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'danger'; disabled?: boolean; busy?: boolean }) {
+  const t = useTheme();
+  const bg = kind === 'primary' ? t.primary : 'transparent';
+  const fg = kind === 'primary' ? t.onPrimary : kind === 'danger' ? t.danger : t.ink;
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled || busy} onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 48, borderRadius: radius.pill, backgroundColor: bg, borderWidth: kind === 'primary' ? 0 : 1, borderColor: kind === 'danger' ? t.danger : t.lineStrong, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, opacity: disabled ? 0.4 : pressed ? 0.85 : 1 })}>
+      <T weight="medium" color={fg}>{busy ? 'Working' : label}</T>
+    </Pressable>
+  );
+}
+
+export function LinkText({ label, onPress, inverse }: { label: string; onPress: () => void; inverse?: boolean }) {
+  const t = useTheme();
+  return <Pressable accessibilityRole="link" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}><T color={inverse ? t.accentInverse : t.accent} weight="medium">{label}</T></Pressable>;
+}
+
+export function Field(props: TextInputProps & { label: string; error?: string }) {
+  const t = useTheme();
+  const { label, error, ...rest } = props;
+  return (
+    <View style={{ gap: 6 }}>
+      <T v="row" muted>{label}</T>
+      <TextInput {...rest} placeholderTextColor={t.inkMuted} autoCapitalize="none" autoCorrect={false}
+        style={{ minHeight: 48, borderRadius: radius.input, borderWidth: 1, borderColor: error ? t.danger : t.lineStrong, paddingHorizontal: 14, color: t.ink, fontFamily: font.regular, fontSize: size.body }} />
+      {error ? <T v="row" color={t.danger}>{error}</T> : null}
+    </View>
+  );
+}
+
+export function Badge({ label, tone }: { label: string; tone: 'success' | 'warning' | 'danger' | 'accent' }) {
+  const t = useTheme();
+  const m = { success: [t.success, t.successSoft], warning: [t.warning, t.warningSoft], danger: [t.danger, t.dangerSoft], accent: [t.badge, t.badgeSoft] }[tone];
+  return <View style={{ alignSelf: 'flex-start', borderRadius: radius.pill, backgroundColor: m[1], paddingHorizontal: 12, paddingVertical: 4 }}><T v="meta" weight="medium" color={m[0]}>{label}</T></View>;
+}
+
+export function Segmented<K extends string>({ value, options, onChange }: { value: K; options: { key: K; label: string }[]; onChange: (k: K) => void }) {
+  const t = useTheme();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', backgroundColor: t.surface, borderRadius: radius.pill, padding: 4, alignSelf: 'flex-start' }}>
+      {options.map((o) => {
+        const on = o.key === value;
+        return (
+          <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
+            style={{ minHeight: 36, minWidth: 44, paddingHorizontal: 16, borderRadius: radius.pill, justifyContent: 'center', alignItems: 'center', backgroundColor: on ? t.surfaceRaised : 'transparent' }}>
+            <T v="row" weight="medium" color={on ? t.ink : t.inkMuted}>{o.label}</T>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function CalendarToggle() {
+  const { state, update } = useStore();
+  return <Segmented value={state.calendar} onChange={(k) => update({ calendar: k })} options={[{ key: 'persian', label: 'Persian' }, { key: 'gregorian', label: 'Gregorian' }]} />;
+}
+
+export function Bar({ ratio, color }: { ratio: number; color?: string }) {
+  const t = useTheme();
+  return <View style={{ height: 8, borderRadius: 4, backgroundColor: t.surfaceHover, overflow: 'hidden' }}><View style={{ height: 8, width: `${Math.round(ratio * 100)}%`, backgroundColor: color ?? t.ink, borderRadius: 4 }} /></View>;
+}
+
+export function Row({ left, right, sub, onPress }: { left: string; right?: string; sub?: string; onPress?: () => void }) {
+  const t = useTheme();
+  const body = (
+    <View style={{ minHeight: 44, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: t.line, paddingVertical: 8 }}>
+      <View style={{ flex: 1 }}><T v="row">{left}</T>{sub ? <T v="meta" muted>{sub}</T> : null}</View>
+      {right ? <T v="row" weight="medium">{right}</T> : null}
+    </View>
+  );
+  return onPress ? <Pressable accessibilityRole="button" onPress={onPress}>{body}</Pressable> : body;
+}
+
+/** Month switcher that reaches older months and cannot go past the current one. */
+export function MonthSwitcher() {
+  const { state, month, setMonth } = useStore();
+  const t = useTheme();
+  const cal = state.calendar;
+  const now = currentMonth(cal);
+  const first = monthsWithData(state.entries, cal)[0];
+  const canPrev = !first || monthIndex(month) > monthIndex(first);
+  const canNext = monthIndex(month) < monthIndex(now);
+  const Arrow = ({ d, on, label }: { d: -1 | 1; on: boolean; label: string }) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={!on} onPress={() => setMonth(addMonths(month, d))} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : 0.35 }}>
+      <T weight="medium">{d < 0 ? '<' : '>'}</T>
+    </Pressable>
+  );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <Arrow d={-1} on={canPrev} label="Previous month" />
+      <T weight="medium" accessibilityRole="header">{monthLabel(cal, month)}</T>
+      <Arrow d={1} on={canNext} label="Next month" />
+    </View>
+  );
+}
+
+export function Header({ title, back }: { title: string; back?: boolean }) {
+  const r = useRouter();
+  return (
+    <View style={{ gap: 4 }}>
+      {back ? <LinkText label="Back" onPress={() => (r.canGoBack() ? r.back() : r.replace('/'))} /> : null}
+      <T v="title" accessibilityRole="header">{title}</T>
+    </View>
+  );
+}
+
+export function Notice({ tone, title, body }: { tone: 'warning' | 'danger' | 'accent'; title: string; body?: string }) {
+  const t = useTheme();
+  const c = { warning: [t.warning, t.warningSoft], danger: [t.danger, t.dangerSoft], accent: [t.badge, t.badgeSoft] }[tone];
+  return <View style={{ backgroundColor: c[1], borderRadius: radius.input, padding: 16, gap: 4 }}><T weight="medium" color={c[0]}>{title}</T>{body ? <T v="row" color={c[0]}>{body}</T> : null}</View>;
+}
+
+export function Empty({ title, body }: { title: string; body: string }) {
+  return <Tile><T v="tile">{title}</T><T muted>{body}</T></Tile>;
+}
+
+export { monthName };
