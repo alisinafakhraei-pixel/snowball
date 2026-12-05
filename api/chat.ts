@@ -18,11 +18,6 @@ interface Msg { role: 'user' | 'assistant'; text: string }
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('cache-control', 'no-store');
   const key = process.env.GEMINI_API_KEY;
-  if (req.method === 'GET' && req.query.test === '1' && key) {
-    const t = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: SYSTEM + '\nData: {"monthly":[{"month":"2026-12","saved":115500000,"goal":173390000,"income":247700000}]}' }] }, contents: [{ role: 'user', parts: [{ text: 'How can I reach my goal?' }] }], generationConfig: { temperature: 0.4, maxOutputTokens: 900 } }) });
-    const j: any = await t.json().catch(() => ({}));
-    return res.status(200).json({ status: t.status, reply: (j.candidates?.[0]?.content?.parts?.[0]?.text ?? JSON.stringify(j).replace(key, '')).slice(0, 600) });
-  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   if (!key) return res.status(200).json({ error: 'not_configured' });
   const body = typeof req.body === 'string' ? safeParse(req.body) : req.body;
