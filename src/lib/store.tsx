@@ -4,7 +4,7 @@ import { currentMonth } from './dates';
 import { syncSheet, type SyncError } from './sync';
 import type { Calendar, Entry, MonthKey, SheetMapping, Unparsed } from './types';
 
-export interface Switches { review: boolean; note: boolean; tips: boolean }
+export interface Switches { review: boolean; note: boolean; tips: boolean; gemini: boolean }
 
 export interface Persisted {
   sheetUrl: string | null;
@@ -24,7 +24,7 @@ const initial: Persisted = {
   sheetUrl: null, sheetId: null,
   mapping: { savingsTab: 'Savings', spendingTab: 'Spending' },
   calendar: 'persian',
-  switches: { review: true, note: true, tips: true },
+  switches: { review: true, note: true, tips: true, gemini: false },
   entries: [], unparsed: [], syncedAt: null, lastError: null, sample: false,
 };
 
@@ -56,7 +56,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(KEY).then((raw) => {
       if (raw) {
         try {
-          const p = { ...initial, ...JSON.parse(raw) } as Persisted;
+          const q = JSON.parse(raw);
+          const p = { ...initial, ...q, switches: { ...initial.switches, ...(q.switches ?? {}) } } as Persisted;
           setState(p);
           setMonth(currentMonth(p.calendar));
         } catch {}

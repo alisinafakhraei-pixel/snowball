@@ -36,7 +36,8 @@ export default function Settings() {
         <Toggle label="Monthly review" value={sw.review} onChange={(v) => update({ switches: { ...sw, review: v } })} />
         <Toggle label="Tips" value={sw.tips} onChange={(v) => update({ switches: { ...sw, tips: v } })} />
         <Toggle label="Monthly note" value={sw.note} onChange={(v) => update({ switches: { ...sw, note: v } })} />
-        <T v="meta" muted>Reviews run on your device with simple rules. Nothing is sent to an AI service.</T>
+        <Toggle label="Gemini review" hint="Off by default. Sends monthly totals by category, no item names or rows, to Google. Only turn on where Gemini is available to you." value={sw.gemini} onChange={(v) => update({ switches: { ...sw, gemini: v } })} />
+        <T v="meta" muted>{sw.gemini ? 'Reviews use Gemini and fall back to simple rules if it fails.' : 'Reviews run on your device with simple rules. Nothing is sent to an AI service.'}</T>
       </Tile>
       <Button kind="secondary" label="Compare a file with your sheet" onPress={() => r.push('/import')} />
       <Button kind="danger" label="Disconnect and clear saved data" onPress={() => { disconnect(); r.replace('/connect'); }} />

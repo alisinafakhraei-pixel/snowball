@@ -135,3 +135,14 @@ describe('import compare', () => {
     expect(f.map((x) => x.row.item)).toEqual(['b', 'c']);
   });
 });
+
+import { validateReview } from '../src/lib/gemini';
+describe('gemini output validation', () => {
+  const ok = { headline: 'h', wentWell: [], watchOut: ['a'], tips: [], didWell: 'd', added: 'x' };
+  it('accepts a good review and rejects bad shapes', () => {
+    expect(validateReview(ok)).not.toBeNull();
+    expect(validateReview({ ...ok, tips: 'no' })).toBeNull();
+    expect(validateReview({ ...ok, headline: 'a — b' })).toBeNull();
+    expect(validateReview(null)).toBeNull();
+  });
+});
