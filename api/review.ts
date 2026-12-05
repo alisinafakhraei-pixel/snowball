@@ -21,12 +21,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('cache-control', 'no-store');
   const key = process.env.GEMINI_API_KEY;
   if (!key) return res.status(200).json({ error: 'not_configured' });
-  if (req.method === 'GET' && req.query.test === '1') {
-    // temporary check that the key and model work; returns no key and no text
-    const t = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ parts: [{ text: 'Reply with the word ok.' }] }] }) });
-    const body = await t.text();
-    return res.status(200).json({ status: t.status, model: MODEL, hint: t.ok ? 'works' : body.slice(0, 200).replace(key, '') });
-  }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method' });
   const body = typeof req.body === 'string' ? safeParse(req.body) : req.body;
   if (!body || typeof body !== 'object' || JSON.stringify(body).length > 20000) return res.status(400).json({ error: 'bad_request' });

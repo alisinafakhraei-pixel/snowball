@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
+import { Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View, type TextStyle, type ViewStyle, type TextInputProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { font, radius, size, space, useTheme } from './theme';
@@ -20,9 +20,47 @@ export function T({ v = 'body', muted, weight, color, style, children, ...rest }
 export function Screen({ children, scroll = true, pad = true }: { children: React.ReactNode; scroll?: boolean; pad?: boolean }) {
   const t = useTheme();
   const ins = useSafeAreaInsets();
+  const { sync, state } = useStore();
+  const [pull, setPull] = React.useState(0);
+  const [busy, setBusy] = React.useState(false);
+  const startY = React.useRef<number | null>(null);
+  const atTop = React.useRef(true);
   const inner = { paddingHorizontal: pad ? space.gutter : 0, paddingTop: ins.top + 32, paddingBottom: 160 + ins.bottom, gap: space.gap, width: '100%', maxWidth: 560, alignSelf: 'center' } as ViewStyle;
   if (!scroll) return <View style={{ flex: 1, backgroundColor: t.bg }}><View style={inner}>{children}</View></View>;
-  return <View style={{ flex: 1, backgroundColor: t.bg }}><ScrollView contentContainerStyle={inner}>{children}</ScrollView></View>;
+  const refresh = async () => {
+    if (busy || !state.sheetId) return;
+    setBusy(true);
+    await sync();
+    setBusy(false);
+  };
+  const THRESHOLD = 70;
+  return (
+    <View style={{ flex: 1, backgroundColor: t.bg }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: ins.top + 4, left: 0, right: 0, alignItems: 'center', zIndex: 5, opacity: busy ? 1 : Math.min(pull / THRESHOLD, 1) }}>
+        <View style={{ backgroundColor: t.surfaceRaised, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 6 }}>
+          <T v="meta" weight="medium">{busy ? 'Refreshing' : pull >= THRESHOLD ? 'Release to refresh' : 'Pull to refresh'}</T>
+        </View>
+      </View>
+      <ScrollView
+        scrollEventThrottle={16}
+        onScroll={(e) => { atTop.current = e.nativeEvent.contentOffset.y <= 0; }}
+        refreshControl={Platform.OS === 'web' ? undefined : <RefreshControl refreshing={busy} onRefresh={refresh} tintColor={t.accent} />}
+        onTouchStart={(e) => { startY.current = atTop.current ? e.nativeEvent.pageY : null; }}
+        onTouchMove={(e) => {
+          if (Platform.OS !== 'web' || startY.current === null) return;
+          const dy = e.nativeEvent.pageY - startY.current;
+          setPull(dy > 0 && atTop.current ? Math.min(dy * 0.5, 110) : 0);
+        }}
+        onTouchEnd={() => {
+          if (Platform.OS === 'web' && pull >= THRESHOLD) refresh();
+          startY.current = null;
+          setPull(0);
+        }}
+        contentContainerStyle={inner}>
+        <View style={{ transform: [{ translateY: Platform.OS === 'web' ? pull : 0 }], gap: space.gap }}>{children}</View>
+      </ScrollView>
+    </View>
+  );
 }
 
 type Tone = 'surface' | 'blue' | 'green' | 'sand' | 'inverse';
