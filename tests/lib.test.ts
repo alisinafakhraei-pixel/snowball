@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { parseDate, persianToIso, monthOf, monthRange, todayIso, addMonths } from '../src/lib/dates';
-import { parseAmount, millions, shares } from '../src/lib/numbers';
+import { parseAmount, millions, shares, toman } from '../src/lib/numbers';
 import { extractSheetId, parseCsv, parseTab } from '../src/lib/sheet';
 import { summarize, changePct } from '../src/lib/summary';
 import { rulesReview, capFor } from '../src/lib/analyst';
@@ -48,6 +48,11 @@ describe('numbers', () => {
     expect(millions(11_800_000)).toBe('11.8M');
     expect(millions(1_234_567)).toBe('1.23M');
     expect(millions(2_000_000)).toBe('2M');
+  });
+  it('groups digits', () => {
+    expect(toman(115_500_000)).toBe('115,500,000');
+    expect(toman(-28_000_000)).toBe('-28,000,000');
+    expect(toman(950)).toBe('950');
   });
   it('shares add to 100', () => {
     const s = shares([1, 1, 1]);
@@ -114,7 +119,7 @@ describe('summary and review', () => {
     expect(r.source).toBe('Snowball review');
     expect(r.wentWell.join()).toContain('3 times');
     expect(r.watchOut.join()).toContain('up 63%');
-    expect(r.tips[0]).toBe('Keep Food under 9M and you keep 4M more.');
+    expect(r.tips[0]).toBe('Keep Food under 9,000,000 and you keep 4,000,000 more.');
     expect(JSON.stringify(r)).not.toMatch(/—|Gemini/);
   });
   it('skips comparisons with no earlier month', () => {

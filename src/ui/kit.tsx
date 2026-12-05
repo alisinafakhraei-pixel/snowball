@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { font, radius, size, space, useTheme } from './theme';
 import { useStore } from '../lib/store';
+import { toman } from '../lib/numbers';
 import { monthLabel, addMonths, monthName, currentMonth, monthIndex } from '../lib/dates';
 import type { MonthKey as MonthKeyT } from '../lib/types';
 import { monthsWithData } from '../lib/summary';
@@ -96,7 +97,7 @@ export function CalendarToggle() {
 
 export function Bar({ ratio, color }: { ratio: number; color?: string }) {
   const t = useTheme();
-  return <View style={{ height: 8, borderRadius: 4, backgroundColor: t.surfaceHover, overflow: 'hidden' }}><View style={{ height: 8, width: `${Math.round(ratio * 100)}%`, backgroundColor: color ?? t.ink, borderRadius: 4 }} /></View>;
+  return <View style={{ height: 8, borderRadius: 4, backgroundColor: t.surfaceHover, overflow: 'hidden' }}><View style={{ height: 8, width: `${Math.round(ratio * 100)}%`, backgroundColor: color ?? t.accent, borderRadius: 4 }} /></View>;
 }
 
 export function Row({ left, right, sub, onPress }: { left: string; right?: string; sub?: string; onPress?: () => void }) {
@@ -124,7 +125,7 @@ export function MonthSwitcher() {
   return (
     <View style={{ gap: 8 }}>
       <Pressable accessibilityRole="button" accessibilityLabel="Choose month" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)}
-        style={{ minHeight: 48, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, borderRadius: radius.pill, backgroundColor: t.surface }}>
+        style={{ minHeight: 52, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, borderRadius: radius.pill, backgroundColor: t.surface }}>
         <T weight="medium">{monthLabel(cal, month)}</T>
         <T v="row" muted>{open ? 'Close' : 'Change'}</T>
       </Pressable>
@@ -166,3 +167,46 @@ export function Empty({ title, body }: { title: string; body: string }) {
 }
 
 export { monthName };
+
+type HistRow = { month: MonthKeyT; amount: number };
+
+/** Bars for six months, then every amount written out in full underneath. */
+export function History({ rows, cal }: { rows: HistRow[]; cal: 'persian' | 'gregorian' }) {
+  const t = useTheme();
+  const max = Math.max(...rows.map((r) => Math.abs(r.amount)), 1);
+  return (
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 110 }}>
+        {rows.map((r, i) => (
+          <View key={i} style={{ flex: 1, alignItems: 'center', gap: 6, justifyContent: 'flex-end', height: 110 }}>
+            <View style={{ width: '100%', height: Math.max(4, (Math.abs(r.amount) / max) * 84), borderRadius: 6, backgroundColor: r.amount < 0 ? t.danger : i === rows.length - 1 ? t.accent : t.lineStrong }} />
+            <T v="meta" muted>{monthName(cal, r.month).slice(0, 3)}</T>
+          </View>
+        ))}
+      </View>
+      <View>{[...rows].reverse().map((r, i) => <Row key={i} left={monthLabel(cal, r.month)} right={toman(r.amount)} />)}</View>
+    </View>
+  );
+}
+
+/** Goal (grey) next to what was saved (colour), per month. */
+export function GoalChart({ rows, cal }: { rows: { month: MonthKeyT; saved: number; goal: number }[]; cal: 'persian' | 'gregorian' }) {
+  const t = useTheme();
+  const max = Math.max(...rows.flatMap((r) => [Math.abs(r.saved), r.goal]), 1);
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10, height: 110 }}>
+        {rows.map((r, i) => (
+          <View key={i} style={{ flex: 1, alignItems: 'center', gap: 6, justifyContent: 'flex-end', height: 110 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 84 }}>
+              <View style={{ width: 12, height: Math.max(3, (r.goal / max) * 84), borderRadius: 4, backgroundColor: t.lineStrong }} />
+              <View style={{ width: 12, height: Math.max(3, (Math.abs(r.saved) / max) * 84), borderRadius: 4, backgroundColor: r.saved < 0 ? t.danger : t.accent }} />
+            </View>
+            <T v="meta" muted>{monthName(cal, r.month).slice(0, 3)}</T>
+          </View>
+        ))}
+      </View>
+      <T v="meta" muted>Grey is the goal. Colour is what you saved.</T>
+    </View>
+  );
+}

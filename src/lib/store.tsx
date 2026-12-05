@@ -4,6 +4,7 @@ import { currentMonth } from './dates';
 import { syncSheet, type SyncError } from './sync';
 import { extractSheetId } from './sheet';
 import { AppState } from 'react-native';
+import type { ThemeChoice, AccentKey } from '../ui/theme';
 import type { Calendar, Entry, MonthKey, SheetMapping, Unparsed } from './types';
 
 export interface Switches { review: boolean; note: boolean; tips: boolean; gemini: boolean }
@@ -19,6 +20,8 @@ export interface Persisted {
   syncedAt: string | null;
   lastError: SyncError | null;
   sample: boolean;
+  theme: ThemeChoice;
+  accent: AccentKey;
 }
 
 const KEY = 'snowball-state-v1';
@@ -31,7 +34,7 @@ const initial: Persisted = {
   mapping: DEFAULT_MAP,
   calendar: 'gregorian',
   switches: { review: true, note: true, tips: true, gemini: false },
-  entries: [], unparsed: [], syncedAt: null, lastError: null, sample: false,
+  entries: [], unparsed: [], syncedAt: null, lastError: null, sample: false, theme: 'dark', accent: 'blue',
 };
 
 function withDefaultSheet(p: Persisted): Partial<Persisted> {

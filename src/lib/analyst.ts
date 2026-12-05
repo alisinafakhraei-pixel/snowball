@@ -1,4 +1,4 @@
-import { millions } from './numbers';
+import { toman } from './numbers';
 import type { Entry, ImportRow, Finding, MonthSummary, Review } from './types';
 import { matchRows } from './compare';
 
@@ -20,8 +20,8 @@ export function rulesReview(s: MonthSummary): Review {
   if (s.saved > 0 && s.saved === best && s.savingsHistory.filter((h) => h.amount > 0).length > 1) {
     wentWell.push('Your best savings month of the last six.');
   }
-  if (s.goal > 0 && s.saved >= s.goal) wentWell.push(`You met your savings goal of ${millions(s.goal)}.`);
-  if (s.goal > 0 && s.saved < s.goal) watchOut.push(s.saved < 0 ? `You took out ${millions(-s.saved)} and the goal was ${millions(s.goal)}.` : `You saved ${millions(s.saved)} against a goal of ${millions(s.goal)}.`);
+  if (s.goal > 0 && s.saved >= s.goal) wentWell.push(`You met your savings goal of ${toman(s.goal)}.`);
+  if (s.goal > 0 && s.saved < s.goal) watchOut.push(s.saved < 0 ? `You took out ${toman(-s.saved)} and the goal was ${toman(s.goal)}.` : `You saved ${toman(s.saved)} against a goal of ${toman(s.goal)}.`);
   if (s.savingsEntries.length >= 3) wentWell.push(`You saved ${s.savingsEntries.length} times this month.`);
 
   if (hasHistory) {
@@ -33,7 +33,7 @@ export function rulesReview(s: MonthSummary): Review {
       const avg = s.prev3Avg[c.name];
       if (avg > 0) {
         const cap = capFor(avg);
-        if (c.amount > cap) tips.push(`Keep ${c.name} under ${millions(cap)} and you keep ${millions(c.amount - cap)} more.`);
+        if (c.amount > cap) tips.push(`Keep ${c.name} under ${toman(cap)} and you keep ${toman(c.amount - cap)} more.`);
       }
     });
   }
@@ -49,8 +49,8 @@ export function rulesReview(s: MonthSummary): Review {
   if (hasHistory && top) {
     const incs = s.categories.map((c) => ({ c, d: c.amount - (s.prevCategories.find((p) => p.name === c.name)?.amount ?? 0) })).sort((a, b) => b.d - a.d);
     const parts: string[] = [];
-    if (s.biggestNewPurchase) parts.push(`Biggest purchase: ${s.biggestNewPurchase.item || s.biggestNewPurchase.category}, ${millions(s.biggestNewPurchase.amount)}.`);
-    if (incs[0] && incs[0].d > 0) parts.push(`Biggest increase: ${incs[0].c.name}, up ${millions(incs[0].d)}.`);
+    if (s.biggestNewPurchase) parts.push(`Biggest purchase: ${s.biggestNewPurchase.item || s.biggestNewPurchase.category}, ${toman(s.biggestNewPurchase.amount)}.`);
+    if (incs[0] && incs[0].d > 0) parts.push(`Biggest increase: ${incs[0].c.name}, up ${toman(incs[0].d)}.`);
     if (parts.length) added = parts.join(' ');
   }
 

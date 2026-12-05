@@ -1,14 +1,15 @@
 import { useMemo } from 'react';
 import { useStore } from './store';
 import { summarize } from './summary';
-import { monthRange } from './dates';
+import { currentMonth, monthRange } from './dates';
 
-export function useData() {
-  const { state, month } = useStore();
+export function useData(opts: { current?: boolean } = {}) {
+  const { state, month: selected } = useStore();
+  const month = opts.current ? currentMonth(state.calendar) : selected;
   return useMemo(() => {
     const s = summarize(state.entries, state.calendar, month);
-    return { s, empty: state.entries.length === 0, monthEmpty: s.saved === 0 && s.spent === 0, range: monthRange(state.calendar, month) };
-  }, [state.entries, state.calendar, month]);
+    return { month, s, empty: state.entries.length === 0, monthEmpty: s.saved === 0 && s.spent === 0, range: monthRange(state.calendar, month) };
+  }, [state.entries, state.calendar, month.y, month.m]);
 }
 
 export function when(iso: string | null): string {

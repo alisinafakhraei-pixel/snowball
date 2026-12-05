@@ -1,4 +1,5 @@
 import { useColorScheme } from 'react-native';
+import { useStore } from '../lib/store';
 
 const light = {
   bg: '#ffffff', surface: '#f5f5f7', surfaceRaised: '#ffffff', surfaceHover: '#ececef', line: '#e6e6ea', lineStrong: '#86868b',
@@ -18,12 +19,32 @@ const dark: typeof light = {
 };
 
 export type Theme = typeof light;
-// Personal build: always the dark theme, so Safari's bars and the page match.
-export const FORCE_DARK = true;
-export const useTheme = (): Theme => {
-  const scheme = useColorScheme();
-  return FORCE_DARK || scheme === 'dark' ? dark : light;
+export type ThemeChoice = 'dark' | 'light' | 'system';
+export type AccentKey = 'blue' | 'green' | 'orange' | 'pink' | 'purple';
+export const ACCENTS: Record<AccentKey, { label: string; dark: string; light: string; onDark: string }> = {
+  blue: { label: 'Blue', dark: '#0a84ff', light: '#0066cc', onDark: '#ffffff' },
+  green: { label: 'Green', dark: '#30d158', light: '#1f8a3d', onDark: '#08090a' },
+  orange: { label: 'Orange', dark: '#ff9f0a', light: '#c76e00', onDark: '#08090a' },
+  pink: { label: 'Pink', dark: '#ff375f', light: '#d70f3a', onDark: '#ffffff' },
+  purple: { label: 'Purple', dark: '#bf5af2', light: '#8e3fc4', onDark: '#ffffff' },
 };
+
+export function resolveDark(choice: ThemeChoice, system: 'light' | 'dark' | null | undefined): boolean {
+  return choice === 'system' ? system === 'dark' : choice === 'dark';
+}
+
+export function makeTheme(isDark: boolean, accent: AccentKey): Theme {
+  const base = isDark ? dark : light;
+  const a = ACCENTS[accent];
+  const color = isDark ? a.dark : a.light;
+  return { ...base, accent: color, primary: color, onPrimary: isDark ? a.onDark : '#ffffff' };
+}
+
+export function useTheme(): Theme {
+  const system = useColorScheme();
+  const { state } = useStore();
+  return makeTheme(resolveDark(state.theme, system), state.accent);
+}
 
 export const space = { gutter: 24, gap: 12, tile: 24 };
 export const radius = { tile: 28, input: 12, pill: 999 };

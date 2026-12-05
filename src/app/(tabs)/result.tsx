@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { importState } from '../../lib/importState';
-import { millions } from '../../lib/numbers';
+import { toman } from '../../lib/numbers';
 import { Button, Header, Notice, Row, Screen, T, Tile } from '../../ui/kit';
 
 export default function Result() {
@@ -16,7 +16,7 @@ export default function Result() {
         <Tile>
           <T v="tile">Missing from your sheet</T>
           <T v="row" muted>Flagged only. Your totals did not change.</T>
-          {res.findings.map((f, i) => <Row key={i} left={f.row.item || 'Row'} sub={f.row.date} right={millions(f.row.amount)} />)}
+          {res.findings.map((f, i) => <Row key={i} left={f.row.item || 'Row'} sub={f.row.date} right={toman(f.row.amount)} />)}
         </Tile>
       )}
       <Button label="Back to Coach" onPress={() => r.replace('/coach')} />

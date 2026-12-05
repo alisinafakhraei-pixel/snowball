@@ -38,3 +38,9 @@ export function shares(amounts: number[]): number[] {
   }
   return floors;
 }
+
+/** Full amount with a comma every three digits: 115500000 -> "115,500,000". */
+export function toman(n: number): string {
+  const v = Math.round(n);
+  return (v < 0 ? '-' : '') + String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}

@@ -2,8 +2,8 @@ import { useRouter } from 'expo-router';
 import { Pressable, Switch, View } from 'react-native';
 import { useStore } from '../../lib/store';
 import { when } from '../../lib/useData';
-import { Button, Header, Row, Screen, T, Tile } from '../../ui/kit';
-import { useTheme } from '../../ui/theme';
+import { Button, Header, Row, Screen, Segmented, T, Tile } from '../../ui/kit';
+import { ACCENTS, useTheme, type AccentKey } from '../../ui/theme';
 
 function Toggle({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (v: boolean) => void; hint?: string }) {
   const t = useTheme();
@@ -19,9 +19,24 @@ export default function Settings() {
   const r = useRouter();
   const { state, update, sync, syncing, disconnect } = useStore();
   const sw = state.switches;
+  const t = useTheme();
   return (
     <Screen>
-      <Header title="Settings" back />
+      <Header title="Settings" />
+      <Tile>
+        <T v="tile">Appearance</T>
+        <Segmented value={state.theme} onChange={(k) => update({ theme: k })} options={[{ key: 'dark', label: 'Dark' }, { key: 'light', label: 'Light' }, { key: 'system', label: 'System' }]} />
+        <T v="row" muted>Accent colour</T>
+        <View style={{ flexDirection: 'row', gap: 12, flexWrap: 'wrap' }}>
+          {(Object.keys(ACCENTS) as AccentKey[]).map((k) => {
+            const on = state.accent === k;
+            return (
+              <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${ACCENTS[k].label} accent`} accessibilityState={{ selected: on }} onPress={() => update({ accent: k })}
+                style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: state.theme === 'light' ? ACCENTS[k].light : ACCENTS[k].dark, borderWidth: on ? 3 : 0, borderColor: t.ink }} />
+            );
+          })}
+        </View>
+      </Tile>
       <Tile>
         <T v="tile">Sheet</T>
         <Row left={state.sample ? 'Sample data' : state.sheetId ? 'Connected by public link' : 'Not connected'} sub={`Last synced ${when(state.syncedAt)}`} />
