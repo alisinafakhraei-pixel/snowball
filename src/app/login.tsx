@@ -25,7 +25,7 @@ export default function LogIn() {
     setBusy(true); setErr(null);
     const ok = await claimOwner(code);
     setBusy(false);
-    if (!ok) return setErr('That owner code did not work.');
+    if (!ok) return setErr('That admin password did not work.');
     r.replace('/');
   };
   return (
@@ -37,12 +37,12 @@ export default function LogIn() {
       <Button label="Log in" onPress={go} busy={busy} />
       <View style={{ alignItems: 'flex-start' }}>
         <LinkText label="Create an account" onPress={() => r.push('/signup')} />
-        <LinkText label={showOwner ? 'Hide owner access' : 'Owner access'} onPress={() => setShowOwner(!showOwner)} />
+        <LinkText label={showOwner ? 'Hide admin access' : 'Admin access'} onPress={() => setShowOwner(!showOwner)} />
       </View>
       {showOwner ? (
         <>
-          <Field label="Owner code" value={code} onChangeText={setCode} secureTextEntry />
-          <Button kind="secondary" label="Use owner access" onPress={owner} busy={busy} />
+          <Field label="Admin password" value={code} onChangeText={setCode} secureTextEntry onSubmitEditing={owner} />
+          <Button kind="secondary" label="Use admin access" onPress={owner} busy={busy} />
         </>
       ) : null}
       <T v="meta" muted>Snowball never changes a Google Sheet.</T>

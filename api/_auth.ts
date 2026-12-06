@@ -17,7 +17,9 @@ export function isOwner(code: string | undefined): boolean {
 /** A caller is allowed if it has the owner code or a valid Supabase login. Keeps the AI key from being used by strangers. */
 export async function authorize(req: VercelRequest): Promise<boolean> {
   const code = req.headers['x-owner-code'];
-  if (isOwner(Array.isArray(code) ? code[0] : code)) return true;
+  const c = Array.isArray(code) ? code[0] : code;
+  if (isOwner(c)) return true;
+  if (c) await new Promise((r) => setTimeout(r, 1500)); // a wrong owner code is slowed down
   const auth = req.headers.authorization;
   if (!auth?.startsWith('Bearer ') || !SUPABASE_URL || !SUPABASE_KEY) return false;
   try {
